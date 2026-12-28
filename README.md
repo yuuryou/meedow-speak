@@ -74,11 +74,13 @@ The project is available under the [MIT License](LICENSE). Models and third-part
 
 ## Meedow Speak 0.2.10
 
-One arm64 APK, version code 24. Source is ready and awaiting release signing.
+One signed arm64 APK, version code 24.
 
 - Fix floating microphone bubble not appearing in WeChat (`com.tencent.mm`) and other custom composers by scanning application windows bottom-up for focused editors, accepting live `AccessibilityInputConnection` sessions with unreported (`-1, -1`) cursor offsets or transient `isVisibleToUser=false` states, and keeping active `inputOnly` sessions continuous while dictating.
 - Fix real-time live text not appearing in empty or active text input boxes by removing the empty-`EditText` `ACTION_SET_SELECTION` blocker, replacing async selection-refresh races with ordered surrogate-safe `deleteSurroundingText` + `commitText` tail patches on `AccessibilityInputConnection`, bridging brief accessibility cache lag, and showing formatted live text in both the input box and the floating bubble panel.
 - Improve real-time preview responsiveness with faster initial/adaptive `LiveWindow` cadence and 2-frame `AudioPump` jitter tolerance.
+
+[APK checksum](builds/v0.2.10.sha256)
 
 ## Meedow Speak 0.2.9
 
