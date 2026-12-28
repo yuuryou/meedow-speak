@@ -87,8 +87,10 @@ public final class RecordingController {
 
     public void transform(String source, app.meedow.stt.engine.LocalCleanup.Transform action,
                           java.util.function.Consumer<String> callback) {
+        if (callback == null) return;
         boolean cn = Settings.get(context).flag("cn");
-        if (state != State.READY || Settings.get(context).flag("disable_cleanup")
+        if (source == null || action == null || state != State.READY
+                || Settings.get(context).flag("disable_cleanup")
                 || cleanup.progress() != 100) {
             callback.accept("");
             return;
@@ -562,8 +564,11 @@ public final class RecordingController {
         reviewCandidate();
         if (capture != null && !capture.route.equals(route)) route = capture.route;
         if (android.os.Build.VERSION.SDK_INT >= 29 && (++ticks % 64 == 1)) {
-            thermal = context.getSystemService(android.os.PowerManager.class).getCurrentThermalStatus();
-            if (engine != null) engine.setThermalLevel(thermal);
+            android.os.PowerManager pm = context.getSystemService(android.os.PowerManager.class);
+            if (pm != null) {
+                thermal = pm.getCurrentThermalStatus();
+                if (engine != null) engine.setThermalLevel(thermal);
+            }
         }
         boolean provisional = transcript == null;
         if (provisional && !discard && recording && pump != null) {
@@ -637,11 +642,14 @@ public final class RecordingController {
         AudioCapture local = capture;
         capture = null;
         if (local != null) local.close();
-        pump.finish(discard);
+        AudioPump activePump = pump;
         pump = null;
+        if (activePump != null) activePump.finish(discard);
         if (discard) {
-            engine.clearRetry();
-            engine.cancel();
+            if (engine != null) {
+                engine.clearRetry();
+                engine.cancel();
+            }
             continuousSession = false;
             publishAudioLevel(0f);
             publish(State.READY);
@@ -781,7 +789,8 @@ public final class RecordingController {
             }
             // The engine accepts two to fifteen seconds per sample.
             int wanted = Math.min(Math.max(seconds, 2), 15) * AudioCapture.SAMPLE_RATE;
-            AudioCapture local = new AudioCapture();
+            Settings settings = Settings.get(context);
+            AudioCapture local = new AudioCapture(context, settings.micPreference(), settings.mediaDucking());
             try {
                 float[] samples = local.recordSample(
                         wanted, 2 * AudioCapture.SAMPLE_RATE, this::publishAudioLevel);

@@ -82,7 +82,8 @@ public final class Settings {
     }
 
     public void setBackend(SpeechEngine.Backend value) {
-        preferences.edit().putString("backend", value.name()).apply();
+        SpeechEngine.Backend safe = value == null ? SpeechEngine.Backend.AUTO : value;
+        preferences.edit().putString("backend", safe.name()).apply();
     }
 
     public UiLanguage uiLanguage() {
@@ -95,7 +96,8 @@ public final class Settings {
     }
 
     public void setUiLanguage(UiLanguage language) {
-        preferences.edit().putString(KEY_UI_LANGUAGE, language.name()).apply();
+        UiLanguage safe = language == null ? UiLanguage.SYSTEM : language;
+        preferences.edit().putString(KEY_UI_LANGUAGE, safe.name()).apply();
     }
 
     public ThemeMode themeMode() {
@@ -418,8 +420,17 @@ public final class Settings {
 
     public boolean flag(String key) { return readBoolean(key); }
     public void flag(String key, boolean value) { preferences.edit().putBoolean(key, value).apply(); }
-    public String rules() { return preferences.getString("rules", ""); }
-    public void rules(String value) { preferences.edit().putString("rules", value).apply(); }
+    public String rules() {
+        try {
+            String value = preferences.getString("rules", "");
+            return value == null ? "" : value;
+        } catch (ClassCastException invalidPreference) {
+            return "";
+        }
+    }
+    public void rules(String value) {
+        preferences.edit().putString("rules", value == null ? "" : value).apply();
+    }
     public int dockHeight() { return readInt("dock", 380); }
     public void dock(boolean left, int height) {
         preferences.edit().putBoolean("left", left).putInt("dock", height).apply();

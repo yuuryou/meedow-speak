@@ -21,7 +21,7 @@
 
 ## Getting started
 
-The current source is **0.2.8**. A signed APK has not yet been published in this repository. When one is available, it will appear on the [Releases page](https://github.com/yuuryou/meedow-speak/releases). Install only a signed release from a source you trust.
+Signed arm64 releases are published on the [Releases page](https://github.com/yuuryou/meedow-speak/releases). The current source is **0.2.9**. Install only a signed release from a source you trust.
 
 The app targets Android 9 or newer. Release builds are designed for **arm64** devices. During setup, grant microphone access and enable the overlay and accessibility service if you want to dictate into other apps. The app uses accessibility access to identify the active field and check the text it inserts. Password and other protected fields are excluded.
 
@@ -71,6 +71,15 @@ These commands require a configured Android SDK and Java environment. See [scrip
 ## License
 
 The project is available under the [MIT License](LICENSE). Models and third-party dependencies have their own licenses and notices. See [References](REFERENCES.md) and the app's Licenses screen.
+
+## Meedow Speak 0.2.9
+
+One arm64 APK, version code 23. Source is ready and awaiting release signing.
+
+- Fix instant launch crash on Android 11–16 caused by calling `Window.getInsetsController()` in `BaseActivity.onCreate()` before `setContentView()` initializes `DecorView`.
+- Harden startup locale/theme overrides (`LocaleOverride`, `ThemeOverride`) and settings null/type safety.
+- Guard null, index-bounds, lifecycle, SQLite, SAF stream, and missing-intent edge cases across dictation (`DictationService`, `VoiceKeyboard`, `DeliveryGuard`, `InlineDraft`, `TextSplice`), overlay (`BubbleService`), audio/transcription (`RecordingController`, `RecordingService`, `Meeting`), system integrations (`QuickDictationTileService`, `MeedowRecognitionService`), engine (`SpeechEngine`, `LocalCleanup`, `TranscriptPolisher`, `DictationRules`), and all Activities.
+- Apply user microphone preference and media ducking during voiceprint enrollment.
 
 ## Meedow Speak 0.2.8
 

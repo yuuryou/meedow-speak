@@ -141,6 +141,10 @@ public final class MeedowRecognitionService extends RecognitionService {
             return;
         }
         controller = MeedowApp.of(this).controller();
+        if (controller == null) {
+            safeError(listener, SpeechRecognizer.ERROR_CLIENT);
+            return;
+        }
         if (activeCallback != null || controller.isRecording()) {
             safeError(listener, SpeechRecognizer.ERROR_RECOGNIZER_BUSY);
             return;

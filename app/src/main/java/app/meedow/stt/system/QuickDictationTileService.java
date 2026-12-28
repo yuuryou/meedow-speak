@@ -42,16 +42,18 @@ public final class QuickDictationTileService extends TileService {
         Intent intent = new Intent(this, QuickCaptureActivity.class)
                 .setAction(QuickCaptureActivity.ACTION_START)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            PendingIntent pending = PendingIntent.getActivity(
-                    this,
-                    REQUEST_QUICK_CAPTURE,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            startActivityAndCollapse(pending);
-        } else {
-            launchLegacy(intent);
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                PendingIntent pending = PendingIntent.getActivity(
+                        this,
+                        REQUEST_QUICK_CAPTURE,
+                        intent,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                startActivityAndCollapse(pending);
+            } else {
+                launchLegacy(intent);
+            }
+        } catch (RuntimeException ignored) { }
     }
 
     @SuppressWarnings("deprecation")

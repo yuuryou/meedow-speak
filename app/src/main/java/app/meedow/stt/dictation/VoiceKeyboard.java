@@ -202,8 +202,8 @@ public final class VoiceKeyboard extends InputMethodService {
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         clear();
         super.onStartInput(info,restarting);
-        if (info.initialSelStart == info.initialSelEnd) cursor = info.initialSelEnd;
-        controller.prepare();
+        if (info != null && info.initialSelStart == info.initialSelEnd) cursor = info.initialSelEnd;
+        if (controller != null) controller.prepare();
     }
     @Override public void onFinishInputView(boolean finishing) { clear(); super.onFinishInputView(finishing); }
     @Override public void onFinishInput() { clear(); super.onFinishInput(); }
@@ -220,6 +220,10 @@ public final class VoiceKeyboard extends InputMethodService {
             return;
         }
         origin = getCurrentInputConnection();
+        if (origin == null) {
+            draft.setText(R.string.failed24);
+            return;
+        }
         selection = value(origin.getSelectedText(0));
         if (selection.length() > 2048) { selection = null; draft.setText(R.string.review_status); return; }
         pending = null;
@@ -243,10 +247,11 @@ public final class VoiceKeyboard extends InputMethodService {
                 if (token == epoch && active && waveform != null) waveform.pushLevel(level);
             }
             public void onPartial(String raw,String clean) {
-                if (token != epoch || !selection.isEmpty() || raw.isEmpty()) return;
-                if (!ownsDraft() || !origin.setComposingText(raw,1)) { dispute = true; return; }
-                composing = raw;
-                cursor = anchor + raw.length();
+                String safeRaw = raw == null ? "" : raw;
+                if (token != epoch || selection == null || !selection.isEmpty() || safeRaw.isEmpty()) return;
+                if (!ownsDraft() || !origin.setComposingText(safeRaw,1)) { dispute = true; return; }
+                composing = safeRaw;
+                cursor = anchor + safeRaw.length();
             }
             public void onFailure(RecordingController.Failure failure) {
                 if (token==epoch) { removeDraft(); reset(); draft.setText(R.string.failed24); }
@@ -254,16 +259,18 @@ public final class VoiceKeyboard extends InputMethodService {
             public void onFinished(String raw,String clean,long id) {
                 if (token!=epoch) return;
                 reset();
-                draft.setText(clean);
-                if (clean.isEmpty() || !eligible()) { removeDraft(); return; }
+                String safeRaw = raw == null ? "" : raw;
+                String safeClean = clean == null ? "" : clean;
+                draft.setText(safeClean);
+                if (safeClean.isEmpty() || !eligible()) { removeDraft(); return; }
                 if (Settings.get(VoiceKeyboard.this).flag("smart")
-                        && raw.matches("(?i)(undo last insertion|復原上次輸入|撤销上次输入)[.。]?")) {
+                        && safeRaw.matches("(?i)(undo last insertion|復原上次輸入|撤销上次输入)[.。]?")) {
                     removeDraft();
                     undo();
                     return;
                 }
-                if (selection.isEmpty() && clean.length() <= raw.length() + 40) commit(clean);
-                else { removeDraft(); pending = clean; confirm.setVisibility(View.VISIBLE); }
+                if (selection != null && selection.isEmpty() && safeClean.length() <= safeRaw.length() + 40) commit(safeClean);
+                else { removeDraft(); pending = safeClean; confirm.setVisibility(View.VISIBLE); }
             }
         }, false, targetPkg);
     }

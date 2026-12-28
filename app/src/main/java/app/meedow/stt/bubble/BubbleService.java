@@ -214,7 +214,7 @@ public final class BubbleService extends Service
 
     @Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(LocaleOverride.wrap(base));
+        super.attachBaseContext(app.meedow.stt.ThemeOverride.wrap(LocaleOverride.wrap(base)));
     }
 
     @Override
@@ -233,6 +233,7 @@ public final class BubbleService extends Service
         }
 
         windowManager = getSystemService(WindowManager.class);
+        if (windowManager == null) return;
         LayoutInflater inflater = LayoutInflater.from(this);
         root = inflater.inflate(R.layout.bubble_overlay, null);
         mic = root.findViewById(R.id.bubble_mic);
@@ -867,7 +868,8 @@ public final class BubbleService extends Service
         if (root == null || target == null || cancelling) return;
         String text = clean == null ? "" : clean.trim();
         if (text.isEmpty()) return;
-        if (text.length() > raw.length() + 40) {
+        int rawLength = raw == null ? 0 : raw.length();
+        if (text.length() > rawLength + 40) {
             DictationService.discardDraft(target);
             reportDelivery(historyId,text,DictationOutcome.REFUSED_AMBIGUOUS);
             return;
@@ -954,7 +956,8 @@ public final class BubbleService extends Service
             }
             return;
         }
-        if (text.length() > raw.length() + 40) {
+        int rawLength = raw == null ? 0 : raw.length();
+        if (text.length() > rawLength + 40) {
             DictationService.discardDraft(started);
             reportDelivery(historyId,text,DictationOutcome.REFUSED_AMBIGUOUS);
             return;

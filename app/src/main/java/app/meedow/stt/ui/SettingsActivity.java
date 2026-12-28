@@ -695,13 +695,22 @@ public final class SettingsActivity extends BaseActivity {
         Switch autoCopy = findViewById(R.id.auto_copy_switch);
         bindSwitchRow(R.id.row_auto_copy, autoCopy,
                 settings.autoCopyQuickCapture(), settings::setAutoCopyQuickCapture);
-        findViewById(R.id.row_voice_kb).setOnClickListener(
-                v -> startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        findViewById(R.id.row_voice_kb).setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+            } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                error();
+            }
+        });
         findViewById(R.id.row_recognition_service).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS));
             } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                } catch (android.content.ActivityNotFoundException | SecurityException fallback) {
+                    error();
+                }
             }
         });
         findViewById(R.id.row_tools).setOnClickListener(v -> startActivity(
@@ -797,7 +806,11 @@ public final class SettingsActivity extends BaseActivity {
                 .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                 .setType("text/markdown")
                 .putExtra(Intent.EXTRA_TITLE, "Meedow-History.md");
-        startActivityForResult(intent, EXPORT_HISTORY);
+        try {
+            startActivityForResult(intent, EXPORT_HISTORY);
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            error();
+        }
     }
 
     private void confirmClearUnpinned() {
@@ -1053,11 +1066,11 @@ public final class SettingsActivity extends BaseActivity {
     }
 
     private final RecordingController.Listener engineListener = new RecordingController.Listener() {
-        @Override public void onState(RecordingController.State state) { updateProviderStatus(); }
-        @Override public void onProgress(int percent, String fileName) { updateProviderStatus(); }
+        @Override public void onState(RecordingController.State state) { if (!isDestroyed() && !isFinishing()) updateProviderStatus(); }
+        @Override public void onProgress(int percent, String fileName) { if (!isDestroyed() && !isFinishing()) updateProviderStatus(); }
         @Override public void onPartial(String raw, String clean) { }
-        @Override public void onFinished(String raw, String clean, long historyId) { updateProviderStatus(); }
-        @Override public void onFailure(RecordingController.Failure failure) { updateProviderStatus(); }
+        @Override public void onFinished(String raw, String clean, long historyId) { if (!isDestroyed() && !isFinishing()) updateProviderStatus(); }
+        @Override public void onFailure(RecordingController.Failure failure) { if (!isDestroyed() && !isFinishing()) updateProviderStatus(); }
     };
 
     @Override
@@ -1203,6 +1216,7 @@ public final class SettingsActivity extends BaseActivity {
 
     private final Runnable cleanupStatus = new Runnable() {
         @Override public void run() {
+            if (isDestroyed() || isFinishing()) return;
             TextView label = findViewById(R.id.cleanup_status);
             TextView overviewAi = findViewById(R.id.overview_ai);
             ProgressBar bar = findViewById(R.id.cleanup_progress);
@@ -1283,10 +1297,15 @@ public final class SettingsActivity extends BaseActivity {
                 .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                 .setType("application/json");
         if (action == BACKUP) intent.putExtra(Intent.EXTRA_TITLE, "Meedow.json");
-        startActivityForResult(intent, action);
+        try {
+            startActivityForResult(intent, action);
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            error();
+        }
     }
 
     private void error() {
+        if (isDestroyed() || isFinishing()) return;
         Toast.makeText(this, R.string.failed24, Toast.LENGTH_LONG).show();
     }
 
@@ -1309,9 +1328,14 @@ public final class SettingsActivity extends BaseActivity {
                 if (action == EXPORT_HISTORY) {
                     String md = HistoryExporter.toMarkdown(app.history().all());
                     try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException();
                         out.write(md.getBytes(StandardCharsets.UTF_8));
                     }
-                    runOnUiThread(() -> Toast.makeText(this, R.string.saved24, Toast.LENGTH_SHORT).show());
+                    runOnUiThread(() -> {
+                        if (!isDestroyed() && !isFinishing()) {
+                            Toast.makeText(this, R.string.saved24, Toast.LENGTH_SHORT).show();
+                        }
+                    });
                     return;
                 }
                 if (action == RESTORE) {
@@ -1341,9 +1365,14 @@ public final class SettingsActivity extends BaseActivity {
                         .put("app_style_rules", settings.appStyleRules());
                 for (String key : OPTIONS) json.put(key, settings.flag(key));
                 try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (out == null) throw new IOException();
                     out.write(json.toString().getBytes(StandardCharsets.UTF_8));
                 }
-                runOnUiThread(() -> Toast.makeText(this, R.string.saved24, Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && !isFinishing()) {
+                        Toast.makeText(this, R.string.saved24, Toast.LENGTH_SHORT).show();
+                    }
+                });
             } catch (Exception failure) {
                 runOnUiThread(this::error);
             }
@@ -1353,6 +1382,7 @@ public final class SettingsActivity extends BaseActivity {
     private void preview(Uri uri) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new IOException();
             byte[] buffer = new byte[4096];
             int count;
             while ((count = in.read(buffer)) > 0) {

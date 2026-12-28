@@ -36,7 +36,6 @@ public abstract class BaseActivity extends Activity {
         // Must run before any subclass inflates a layout.
         LocaleOverride.forceResources(this);
         super.onCreate(savedInstanceState);
-        applySystemBarAppearance();
     }
 
     @Override
@@ -47,6 +46,7 @@ public abstract class BaseActivity extends Activity {
         // Edge-to-edge is enforced on these versions. Keep the header and controls
         // outside the system bars and display cutout.
         View content = findViewById(android.R.id.content);
+        if (content == null) return;
         content.setOnApplyWindowInsetsListener((view, insets) -> {
             Insets safeArea = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout());
@@ -56,27 +56,50 @@ public abstract class BaseActivity extends Activity {
         content.requestApplyInsets();
     }
 
+    @Override
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        applySystemBarAppearance();
+    }
+
+    static int systemBarsAppearanceFlags(boolean dark, boolean lightHeader) {
+        boolean lightStatus = !dark && lightHeader;
+        boolean lightNav = !dark;
+        return (lightStatus ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0)
+                | (lightNav ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0);
+    }
+
+    @SuppressWarnings("deprecation")
+    static int legacySystemUiFlags(int currentFlags, boolean dark, boolean lightHeader) {
+        boolean lightStatus = !dark && lightHeader;
+        boolean lightNav = !dark;
+        int flags = currentFlags;
+        if (lightStatus) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (lightNav) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        return flags;
+    }
+
     @SuppressWarnings("deprecation")
     private void applySystemBarAppearance() {
+        android.view.Window window = getWindow();
+        if (window == null) return;
+        // PhoneWindow.getInsetsController() dereferences mDecor on API 30+, so ensure the
+        // decor view exists before querying WindowInsetsController.
+        View decor = window.getDecorView();
+        if (decor == null) return;
         boolean dark = ThemeOverride.isDark(this);
-        boolean lightStatus = !dark && usesLightHeader();
-        boolean lightNav = !dark;
+        boolean lightHeader = usesLightHeader();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = getWindow().getInsetsController();
+            WindowInsetsController controller = window.getInsetsController();
             if (controller == null) return;
             int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            int appearance = (lightStatus ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0)
-                    | (lightNav ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0);
-            controller.setSystemBarsAppearance(appearance, mask);
+            controller.setSystemBarsAppearance(systemBarsAppearanceFlags(dark, lightHeader), mask);
         } else {
-            View decor = getWindow().getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            if (lightStatus) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (lightNav) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            decor.setSystemUiVisibility(flags);
+            decor.setSystemUiVisibility(
+                    legacySystemUiFlags(decor.getSystemUiVisibility(), dark, lightHeader));
         }
     }
 }

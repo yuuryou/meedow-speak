@@ -126,7 +126,11 @@ public final class QuickCaptureActivity extends BaseActivity implements Recordin
             Intent send = new Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, currentText);
-            startActivity(Intent.createChooser(send, getString(R.string.share_chooser)));
+            try {
+                startActivity(Intent.createChooser(send, getString(R.string.share_chooser)));
+            } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                Toast.makeText(this, R.string.failed24, Toast.LENGTH_SHORT).show();
+            }
         });
         findViewById(R.id.qc_ai).setOnClickListener(v -> showAiMenu());
 
@@ -300,16 +304,19 @@ public final class QuickCaptureActivity extends BaseActivity implements Recordin
 
     @Override
     public void onProgress(int percent, String fileName) {
+        if (isDestroyed() || isFinishing()) return;
         if (!active) statusView.setText(getString(R.string.status_downloading, percent));
     }
 
     @Override
     public void onAudioLevel(float level) {
+        if (isDestroyed() || isFinishing()) return;
         if (active) waveform.pushLevel(level);
     }
 
     @Override
     public void onPartial(String raw, String clean) {
+        if (isDestroyed() || isFinishing()) return;
         if (!active) return;
         currentText = clean == null ? "" : clean;
         textView.setText(currentText);
@@ -317,6 +324,7 @@ public final class QuickCaptureActivity extends BaseActivity implements Recordin
 
     @Override
     public void onFinished(String raw, String clean, long historyId) {
+        if (isDestroyed() || isFinishing()) return;
         active = false;
         handler.removeCallbacks(tickTimer);
         waveform.reset();
@@ -352,6 +360,7 @@ public final class QuickCaptureActivity extends BaseActivity implements Recordin
 
     @Override
     public void onFailure(RecordingController.Failure failure) {
+        if (isDestroyed() || isFinishing()) return;
         active = false;
         handler.removeCallbacks(tickTimer);
         waveform.reset();

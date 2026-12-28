@@ -53,6 +53,7 @@ public final class LocalCleanup {
                 return;
             }
             DownloadManager manager = context.getSystemService(DownloadManager.class);
+            if (manager == null) throw new IOException();
             long id = state.getLong("id",-1);
             if (id < 0) {
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(URL))
@@ -81,8 +82,10 @@ public final class LocalCleanup {
                 }
             }
             progress = 99;
+            File externalDir = context.getExternalFilesDir(null);
+            if (externalDir == null) throw new IOException();
             File staging = new File(model.getParentFile(), FILE+".part");
-            try (InputStream in = new FileInputStream(new File(context.getExternalFilesDir(null),FILE));
+            try (InputStream in = new FileInputStream(new File(externalDir, FILE));
                  OutputStream out = new FileOutputStream(staging)) {
                 if (!SpeechEngine.verifyStream(in,out,SHA)) {
                     manager.remove(id);
@@ -305,8 +308,8 @@ public final class LocalCleanup {
     }
 
     public boolean eligible(String text) {
-        return path != null && text.length() >= 4 && text.length() <= 220 && !text.contains("<|")
-                && !text.contains("://") && !text.contains("@");
+        return path != null && text != null && text.length() >= 4 && text.length() <= 220
+                && !text.contains("<|") && !text.contains("://") && !text.contains("@");
     }
 
     public String correct(String text, boolean cn) {

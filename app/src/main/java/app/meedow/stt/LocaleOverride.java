@@ -36,13 +36,18 @@ public final class LocaleOverride {
     public static void apply(Context context) {
         Settings.UiLanguage choice = Settings.get(context).uiLanguage();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            android.app.LocaleManager manager =
-                    context.getSystemService(android.app.LocaleManager.class);
-            if (manager != null) {
-                manager.setApplicationLocales(choice == Settings.UiLanguage.SYSTEM
-                        ? LocaleList.getEmptyLocaleList()
-                        : LocaleList.forLanguageTags(tag(choice)));
-            }
+            try {
+                android.app.LocaleManager manager =
+                        context.getSystemService(android.app.LocaleManager.class);
+                if (manager != null) {
+                    LocaleList desired = choice == Settings.UiLanguage.SYSTEM
+                            ? LocaleList.getEmptyLocaleList()
+                            : LocaleList.forLanguageTags(tag(choice));
+                    if (!desired.equals(manager.getApplicationLocales())) {
+                        manager.setApplicationLocales(desired);
+                    }
+                }
+            } catch (RuntimeException ignored) { }
         }
         // Older releases have no platform switch; forceResources() does the work there.
     }
@@ -81,16 +86,17 @@ public final class LocaleOverride {
         resources.updateConfiguration(configuration, resources.getDisplayMetrics());
     }
 
-    private static Locale locale(Settings.UiLanguage choice) {
+    static Locale locale(Settings.UiLanguage choice) {
         return choice == Settings.UiLanguage.ZH ? Locale.TRADITIONAL_CHINESE : Locale.ENGLISH;
     }
 
-    private static String tag(Settings.UiLanguage choice) {
+    static String tag(Settings.UiLanguage choice) {
         return choice == Settings.UiLanguage.ZH ? "zh-TW" : "en";
     }
 
     /** The locale currently in force, for formatting dates in the history list. */
     public static Locale current(Context context) {
-        return context.getResources().getConfiguration().getLocales().get(0);
+        LocaleList locales = context.getResources().getConfiguration().getLocales();
+        return locales == null || locales.isEmpty() ? Locale.getDefault() : locales.get(0);
     }
 }

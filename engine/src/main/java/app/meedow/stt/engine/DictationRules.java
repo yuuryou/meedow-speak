@@ -10,7 +10,7 @@ public final class DictationRules {
 
     public DictationRules(String entries) {
         Map<String,String> pairs = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (String line : entries.split("\n")) {
+        for (String line : (entries == null ? "" : entries).split("\n")) {
             if (line.trim().isEmpty()) continue;
             String[] pair = line.split("=>", 2);
             if (pair.length != 2 || pair[0].trim().isEmpty() || pair[1].trim().isEmpty()
@@ -44,6 +44,7 @@ public final class DictationRules {
     }
 
     String apply(String text, boolean smart) {
+        if (text == null || text.isEmpty()) return "";
         if (smart) {
             text = text.replaceAll("(?iu)\\s*\\bnew paragraph\\b[.,]?\\s*|另起一段[。，]?|換段[。，]?|换段[。，]?", "\n\n")
                     .replaceAll("(?iu)\\s*\\bnew line\\b[.,]?\\s*|換行[。，]?|换行[。，]?", "\n")

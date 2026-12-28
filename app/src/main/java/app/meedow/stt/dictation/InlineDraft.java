@@ -17,7 +17,7 @@ final class InlineDraft {
     }
 
     boolean matches(String field, int a, int b) {
-        if (!field.equals(before + expected + after)) return false;
+        if (field == null || !field.equals(before + expected + after)) return false;
         return changed ? a == end() && b == end()
                 : Math.min(a,b) == start && Math.max(a,b) == end();
     }

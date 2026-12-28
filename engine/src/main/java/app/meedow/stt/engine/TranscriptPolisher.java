@@ -66,9 +66,11 @@ final class TranscriptPolisher {
         this.language = language;
         this.autoEmoji = autoEmoji;
         lexicon = new ArrayList<>();
-        entries.stream().filter(entry -> !entry.trim().isEmpty()).distinct()
-                .sorted(Comparator.comparingInt(String::length).reversed())
-                .limit(MAX_LEXICON).forEach(lexicon::add);
+        if (entries != null) {
+            entries.stream().filter(entry -> entry != null && !entry.trim().isEmpty()).distinct()
+                    .sorted(Comparator.comparingInt(String::length).reversed())
+                    .limit(MAX_LEXICON).forEach(lexicon::add);
+        }
         List<String> alternatives = new ArrayList<>();
         for (String entry : lexicon) {
             String exact = Pattern.quote(entry);
@@ -89,6 +91,7 @@ final class TranscriptPolisher {
     }
 
     String polish(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
         String text = protect(raw).replaceAll("[\\t ]+", " ").trim();
         text = TIME_REPAIR.matcher(text).replaceAll("");
         List<String> paragraphs = new ArrayList<>();

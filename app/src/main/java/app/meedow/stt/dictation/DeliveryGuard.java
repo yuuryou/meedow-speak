@@ -94,6 +94,7 @@ public final class DeliveryGuard {
         if (isProtected(observation.focusedVerdict)) return Decision.REFUSED_PROTECTED;
         if (observation.focusedVerdict != FieldGuard.Verdict.ELIGIBLE
                 || !observation.sameNode
+                || targetKey == null
                 || !targetKey.isSameField(observation.focusedKey)) {
             return Decision.REFUSED_TARGET_CHANGED;
         }

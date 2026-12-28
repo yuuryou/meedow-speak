@@ -589,6 +589,10 @@ public final class SpeechEngine implements AutoCloseable {
             stream.acceptWaveform(samples, SAMPLE_RATE);
             recognizer.decode(stream);
             OfflineRecognizerResult result = recognizer.getResult(stream);
+            if (result == null) {
+                lastDecodeMillis = SystemClock.elapsedRealtime() - started;
+                return "";
+            }
             String text = RecognitionPolicy.sanitizeDecodedSegment(
                     result.getText(), result.getLang(), language);
             if (!preview && text.isEmpty()) {

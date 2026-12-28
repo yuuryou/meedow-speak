@@ -76,7 +76,7 @@ public final class EnrollmentActivity extends BaseActivity {
     }
 
     private void recordSample() {
-        if (busy || enrolling || samples.size() >= prompts.length) return;
+        if (busy || enrolling || prompts == null || prompts.length == 0 || samples.size() >= prompts.length) return;
         if (!Permissions.hasMicrophone(this)) {
             Disclosure.explainMicrophone(this, () -> requestPermissions(
                     new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_MICROPHONE));
@@ -89,6 +89,7 @@ public final class EnrollmentActivity extends BaseActivity {
             @Override
             public void onSample(float[] captured) {
                 busy = false;
+                if (isDestroyed() || isFinishing()) return;
                 samples.add(captured);
                 status.setText(getString(R.string.enrollment_sample_ok,
                         samples.size(), captured.length / 16000));
@@ -98,13 +99,14 @@ public final class EnrollmentActivity extends BaseActivity {
             @Override
             public void onFailure(RecordingController.Failure failure) {
                 busy = false;
+                if (isDestroyed() || isFinishing()) return;
                 reportFailure(failure);
             }
         });
     }
 
     private void saveVoiceprint() {
-        if (busy || enrolling) return;
+        if (busy || enrolling || prompts == null || prompts.length == 0) return;
         if (samples.size() < prompts.length) {
             toast(R.string.enrollment_need_three);
             return;
@@ -116,6 +118,7 @@ public final class EnrollmentActivity extends BaseActivity {
             @Override
             public void onEnrolled() {
                 enrolling = false;
+                if (isDestroyed() || isFinishing()) return;
 
                 // can retry without recording all three again.
                 samples.clear();
@@ -127,6 +130,7 @@ public final class EnrollmentActivity extends BaseActivity {
             @Override
             public void onFailure(RecordingController.Failure failure) {
                 enrolling = false;
+                if (isDestroyed() || isFinishing()) return;
                 reportFailure(failure);
             }
         });

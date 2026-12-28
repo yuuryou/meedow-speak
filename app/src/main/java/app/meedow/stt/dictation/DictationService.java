@@ -98,7 +98,9 @@ public final class DictationService extends AccessibilityService {
     private void unbindBubble() {
         if (!bubbleBound) return;
         bubbleBound = false;
-        unbindService(bubbleConnection);
+        try {
+            unbindService(bubbleConnection);
+        } catch (IllegalArgumentException ignored) { }
     }
 
 
@@ -220,9 +222,11 @@ public final class DictationService extends AccessibilityService {
             if (text.equals(draft.current())) return DictationOutcome.INSERTED;
             if (useRange) {
                 if (Math.min(a,b) != draft.start || Math.max(a,b) != draft.end()) {
+                    CharSequence liveText;
                     if (!select(node,draft.start,draft.end()) || !node.refresh()
                             || node.getTextSelectionStart() != draft.start || node.getTextSelectionEnd() != draft.end()
-                            || !field.contentEquals(node.getText()) || !stillFocused(target))
+                            || (liveText = node.getText()) == null || !field.contentEquals(liveText)
+                            || !stillFocused(target))
                         return DictationOutcome.REFUSED_AMBIGUOUS;
                 }
                 CommitStatus status = AccessibilityInput.commit(this,live.currentInput,text);
@@ -238,7 +242,9 @@ public final class DictationService extends AccessibilityService {
             args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,draft.contents(text));
             if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,args)) return DictationOutcome.FAILED;
             draft.sent(text);
-            if (node.refresh() && stillFocused(target) && draft.contents(text).contentEquals(node.getText()))
+            CharSequence refreshed;
+            if (node.refresh() && stillFocused(target) && (refreshed = node.getText()) != null
+                    && draft.contents(text).contentEquals(refreshed))
                 select(node,draft.end(),draft.end());
             return DictationOutcome.INSERTED_FALLBACK;
         } catch (RuntimeException unavailable) {
@@ -413,7 +419,8 @@ public final class DictationService extends AccessibilityService {
         if (editor.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
             // Cursor placement is a separate write, so it gets its own target recheck.
             EditorSnapshot cursor = observe(target, false);
-            if (guard.authorize(cursor.observation, DeliveryGuard.Write.SET_SELECTION)
+            if (cursor.node != null
+                    && guard.authorize(cursor.observation, DeliveryGuard.Write.SET_SELECTION)
                     == DeliveryGuard.Decision.ALLOW) {
                 Bundle selection = new Bundle();
                 selection.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,

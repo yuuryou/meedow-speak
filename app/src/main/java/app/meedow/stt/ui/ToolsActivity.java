@@ -319,7 +319,11 @@ public final class ToolsActivity extends BaseActivity implements RecordingContro
                 .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                 .setType(mime)
                 .putExtra(Intent.EXTRA_TITLE, title);
-        startActivityForResult(intent, TEXT);
+        try {
+            startActivityForResult(intent, TEXT);
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            error();
+        }
     }
 
     private String renderExportContent() {
@@ -380,6 +384,7 @@ public final class ToolsActivity extends BaseActivity implements RecordingContro
     }
 
     private void error() {
+        if (isDestroyed() || isFinishing()) return;
         Toast.makeText(this, R.string.failed24, Toast.LENGTH_LONG).show();
     }
 
@@ -394,6 +399,7 @@ public final class ToolsActivity extends BaseActivity implements RecordingContro
 
     @Override
     public void onState(RecordingController.State state) {
+        if (isDestroyed() || isFinishing()) return;
         if (state == RecordingController.State.READY) {
             tryStartPendingAudio();
         } else if (!active && cancel == null && state == RecordingController.State.DOWNLOADING) {
@@ -403,23 +409,28 @@ public final class ToolsActivity extends BaseActivity implements RecordingContro
 
     @Override
     public void onAudioLevel(float level) {
+        if (isDestroyed() || isFinishing()) return;
         if (active) waveform.pushLevel(level);
     }
 
     @Override
     public void onPartial(String raw, String clean) {
+        if (isDestroyed() || isFinishing()) return;
         if (active) show(clean);
     }
 
     @Override
     public void onFinished(String raw, String clean, long id) {
+        if (isDestroyed() || isFinishing()) return;
         if (!active) return;
-        show(clean.isEmpty() ? controller.recovery() : clean);
+        String safeClean = clean == null ? "" : clean;
+        show(safeClean.isEmpty() ? controller.recovery() : safeClean);
         reset();
     }
 
     @Override
     public void onFailure(RecordingController.Failure failure) {
+        if (isDestroyed() || isFinishing()) return;
         reset();
         error();
     }
@@ -434,7 +445,11 @@ public final class ToolsActivity extends BaseActivity implements RecordingContro
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                 .setType("audio/*");
-        startActivityForResult(intent, action);
+        try {
+            startActivityForResult(intent, action);
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            error();
+        }
     }
 
     @Override
@@ -450,9 +465,14 @@ public final class ToolsActivity extends BaseActivity implements RecordingContro
         ioExecutor.execute(() -> {
             try {
                 try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (out == null) throw new java.io.IOException();
                     out.write(content.getBytes(StandardCharsets.UTF_8));
                 }
-                runOnUiThread(() -> Toast.makeText(this, R.string.saved24, Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && !isFinishing()) {
+                        Toast.makeText(this, R.string.saved24, Toast.LENGTH_SHORT).show();
+                    }
+                });
             } catch (Exception failure) {
                 runOnUiThread(this::error);
             }

@@ -112,7 +112,7 @@ public final class RecordingService extends Service {
 
     private void startAsForeground(boolean continuous) {
         NotificationManager manager = getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL,
                     getString(R.string.channel_recording), NotificationManager.IMPORTANCE_LOW);
             // Silent: this is a status indicator, not an alert.

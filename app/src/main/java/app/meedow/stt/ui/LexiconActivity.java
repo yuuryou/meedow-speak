@@ -48,10 +48,12 @@ public final class LexiconActivity extends BaseActivity {
     }
 
     private void prompt(int index) {
+        List<String> current = store.entries();
+        if (index >= current.size()) return;
         EditText input = new EditText(this);
         input.setHint(R.string.lexicon_hint);
         input.setSingleLine(false);
-        if (index >= 0) input.setText(store.entries().get(index));
+        if (index >= 0) input.setText(current.get(index));
         new AlertDialog.Builder(this)
                 .setTitle(index >= 0 ? R.string.lexicon_edit_title : R.string.lexicon_add)
                 .setView(input)
@@ -77,9 +79,11 @@ public final class LexiconActivity extends BaseActivity {
     }
 
     private void edit(int index) {
+        List<String> current = store.entries();
+        if (index < 0 || index >= current.size()) return;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.lexicon_delete_title)
-                .setMessage(store.entries().get(index))
+                .setMessage(current.get(index))
                 .setNeutralButton(R.string.action_cancel, null)
                 .setNegativeButton(R.string.action_delete, (dialog, which) -> {
                     store.remove(index);

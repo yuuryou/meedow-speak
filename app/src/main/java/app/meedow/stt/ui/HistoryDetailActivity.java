@@ -73,12 +73,17 @@ public final class HistoryDetailActivity extends BaseActivity {
 
         updatePinIcon();
         pinButton.setOnClickListener(v -> {
-            entry.pinned = !entry.pinned;
-            history.setPinned(entry.id, entry.pinned);
-            updatePinIcon();
-            Toast.makeText(this,
-                    entry.pinned ? R.string.history_pinned : R.string.history_unpinned,
-                    Toast.LENGTH_SHORT).show();
+            boolean nextPin = !entry.pinned;
+            try {
+                history.setPinned(entry.id, nextPin);
+                entry.pinned = nextPin;
+                updatePinIcon();
+                Toast.makeText(this,
+                        entry.pinned ? R.string.history_pinned : R.string.history_unpinned,
+                        Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException unavailable) {
+                Toast.makeText(this, R.string.failed24, Toast.LENGTH_SHORT).show();
+            }
         });
 
         Button aiButton = findViewById(R.id.summary26);
@@ -95,7 +100,9 @@ public final class HistoryDetailActivity extends BaseActivity {
         findViewById(R.id.edit24).setOnLongClickListener(v -> {
             if (Settings.get(this).flag("private")) return true;
             android.widget.EditText rule = new android.widget.EditText(this);
-            rule.setText(entry.raw + " => " + entry.clean);
+            String rawText = entry.raw == null ? "" : entry.raw;
+            String cleanText = entry.clean == null ? "" : entry.clean;
+            rule.setText(rawText + " => " + cleanText);
             new AlertDialog.Builder(this).setTitle(R.string.rules24).setView(rule)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.save24, (d, i) -> {
@@ -172,11 +179,13 @@ public final class HistoryDetailActivity extends BaseActivity {
                             preview.setMessage(result)
                                     .setPositiveButton(R.string.action_copy, (d, i) -> copy(result))
                                     .setNeutralButton(R.string.ai_save_polished, (d, i) -> {
-                                        if (history.revise(entry, result)) {
-                                            recreate();
-                                        } else {
-                                            Toast.makeText(this, R.string.failed24, Toast.LENGTH_SHORT).show();
-                                        }
+                                        try {
+                                            if (history.revise(entry, result)) {
+                                                recreate();
+                                                return;
+                                            }
+                                        } catch (RuntimeException unavailable) { }
+                                        Toast.makeText(this, R.string.failed24, Toast.LENGTH_SHORT).show();
                                     });
                         }
                         preview.show();
@@ -198,7 +207,8 @@ public final class HistoryDetailActivity extends BaseActivity {
     }
 
     private String current() {
-        return showingClean ? entry.clean : entry.raw;
+        String value = showingClean ? entry.clean : entry.raw;
+        return value == null ? "" : value;
     }
 
     private void copy() { copy(current()); }
@@ -220,7 +230,11 @@ public final class HistoryDetailActivity extends BaseActivity {
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, current());
-        startActivity(Intent.createChooser(send, getString(R.string.share_chooser)));
+        try {
+            startActivity(Intent.createChooser(send, getString(R.string.share_chooser)));
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(this, R.string.failed24, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void confirmDelete() {
@@ -229,7 +243,12 @@ public final class HistoryDetailActivity extends BaseActivity {
                 .setMessage(R.string.confirm_delete_message)
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.action_delete, (dialog, which) -> {
-                    history.delete(entry.id);
+                    try {
+                        history.delete(entry.id);
+                    } catch (RuntimeException unavailable) {
+                        Toast.makeText(this, R.string.failed24, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     finish();
                 })
                 .show();

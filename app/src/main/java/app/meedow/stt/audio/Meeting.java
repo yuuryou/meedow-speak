@@ -86,7 +86,9 @@ public final class Meeting {
         while (!cancel.get() && elapsed < 16000 * 7200 && outputChars < 500000 && idle++ < 500) {
             int index = end ? -1 : codec.dequeueInputBuffer(10000);
             if (index >= 0) {
-                int n = extractor.readSampleData(codec.getInputBuffer(index), 0);
+                java.nio.ByteBuffer inBuf = codec.getInputBuffer(index);
+                if (inBuf == null) throw new IOException();
+                int n = extractor.readSampleData(inBuf, 0);
                 end = n < 0;
                 long sampleTime = end ? 0 : extractor.getSampleTime();
                 codec.queueInputBuffer(index, 0, Math.max(0, n), sampleTime,
@@ -105,10 +107,15 @@ public final class Meeting {
                     if (fmt.containsKey(MediaFormat.KEY_PCM_ENCODING)
                             && fmt.getInteger(MediaFormat.KEY_PCM_ENCODING) != AudioFormat.ENCODING_PCM_16BIT)
                         throw new IOException();
+                    if (!fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)
+                            || !fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT))
+                        throw new IOException();
                     int rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                     int channels = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
                     if (channels < 1 || channels > 16 || rate < 8000 || rate > 384000) throw new IOException();
-                    ShortBuffer pcm = codec.getOutputBuffer(out).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+                    java.nio.ByteBuffer outBuf = codec.getOutputBuffer(out);
+                    if (outBuf == null) throw new IOException();
+                    ShortBuffer pcm = outBuf.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
                     while (pcm.remaining() >= channels) {
                         int sum = 0;
                         for (int c = 0; c < channels; c++) sum += pcm.get();

@@ -142,6 +142,7 @@ public final class SetupActivity extends BaseActivity {
         super.onResume();
         DictationService.refreshBubble();
         controller.checkEnrolled(result -> {
+            if (isDestroyed() || isFinishing()) return;
             enrolled = result;
             refresh();
         });
@@ -183,10 +184,16 @@ public final class SetupActivity extends BaseActivity {
 
     private void requestOverlay() {
         if (Permissions.hasOverlay(this)) return;
-        Disclosure.explainOverlay(this, () -> startActivityForResult(new Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + getPackageName())),
-                REQUEST_OVERLAY));
+        Disclosure.explainOverlay(this, () -> {
+            try {
+                startActivityForResult(new Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName())),
+                        REQUEST_OVERLAY);
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                openAppInfo();
+            }
+        });
     }
 
     private void requestAccessibility() {
@@ -212,8 +219,13 @@ public final class SetupActivity extends BaseActivity {
     }
 
     private void openAppInfo() {
-        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:" + getPackageName())));
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            android.widget.Toast.makeText(this, R.string.failed24,
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void requestNotifications() {

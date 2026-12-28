@@ -65,8 +65,15 @@ public final class MainActivity extends BaseActivity {
                         app.controller().forget();
                         refreshHistory();
                     }).setNegativeButton(android.R.string.cancel,null).show();
-            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-            draft.postDelayed(dialog::dismiss, 60000);
+            android.view.Window dialogWindow = dialog.getWindow();
+            if (dialogWindow != null) {
+                dialogWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            }
+            draft.postDelayed(() -> {
+                if (!isDestroyed() && !isFinishing() && dialog.isShowing()) {
+                    dialog.dismiss();
+                }
+            }, 60000);
         });
         filterAll = findViewById(R.id.filter_all);
         filterPinned = findViewById(R.id.filter_pinned);
@@ -96,11 +103,13 @@ public final class MainActivity extends BaseActivity {
         ListView list = findViewById(R.id.history_list);
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= adapter.entries.size()) return;
             HistoryStore.Entry entry = adapter.entries.get(position);
             startActivity(new Intent(this, HistoryDetailActivity.class)
                     .putExtra(HistoryDetailActivity.EXTRA_ID, entry.id));
         });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= adapter.entries.size()) return false;
             showHistoryActions(adapter.entries.get(position));
             return true;
         });
@@ -153,7 +162,9 @@ public final class MainActivity extends BaseActivity {
                         queries.execute(() -> {
                             try { history.setPinned(entry.id, nextPin); }
                             catch (RuntimeException ignored) { }
-                            runOnUiThread(this::refreshHistory);
+                            runOnUiThread(() -> {
+                                if (!isDestroyed() && !isFinishing()) refreshHistory();
+                            });
                         });
                     } else if (which == 1) {
                         android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
@@ -171,7 +182,9 @@ public final class MainActivity extends BaseActivity {
                         queries.execute(() -> {
                             try { history.delete(entry.id); }
                             catch (RuntimeException ignored) { }
-                            runOnUiThread(this::refreshHistory);
+                            runOnUiThread(() -> {
+                                if (!isDestroyed() && !isFinishing()) refreshHistory();
+                            });
                         });
                     }
                 })
@@ -181,9 +194,11 @@ public final class MainActivity extends BaseActivity {
     private final RecordingController.Listener engineListener = new RecordingController.Listener() {
         @Override
         public void onState(RecordingController.State state) {
+            if (isDestroyed() || isFinishing()) return;
             updateEngineStatus();
             if (state == RecordingController.State.READY) {
                 controller.checkEnrolled(enrolled -> {
+                    if (isDestroyed() || isFinishing()) return;
                     voiceprintEnrolled = enrolled;
                     showDiagnostics(enrolled);
                 });
@@ -192,6 +207,7 @@ public final class MainActivity extends BaseActivity {
 
         @Override
         public void onProgress(int percent, String fileName) {
+            if (isDestroyed() || isFinishing()) return;
             updateEngineStatus();
         }
 
@@ -200,16 +216,19 @@ public final class MainActivity extends BaseActivity {
 
         @Override
         public void onSegment(String raw, String clean, long historyId) {
+            if (isDestroyed() || isFinishing()) return;
             refreshHistory();
         }
 
         @Override
         public void onFinished(String raw, String clean, long historyId) {
+            if (isDestroyed() || isFinishing()) return;
             refreshHistory();
         }
 
         @Override
         public void onFailure(RecordingController.Failure failure) {
+            if (isDestroyed() || isFinishing()) return;
             updateEngineStatus();
         }
     };
@@ -230,6 +249,7 @@ public final class MainActivity extends BaseActivity {
         }
         controller.addListener(engineListener);
         controller.checkEnrolled(enrolled -> {
+            if (isDestroyed() || isFinishing()) return;
             voiceprintEnrolled = enrolled;
             showDiagnostics(enrolled);
         });

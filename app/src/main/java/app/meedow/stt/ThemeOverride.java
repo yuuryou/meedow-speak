@@ -17,15 +17,19 @@ public final class ThemeOverride {
     private ThemeOverride() {
     }
 
+    static int nightModeFor(Settings.ThemeMode mode) {
+        if (mode == Settings.ThemeMode.DARK) return UiModeManager.MODE_NIGHT_YES;
+        if (mode == Settings.ThemeMode.LIGHT) return UiModeManager.MODE_NIGHT_NO;
+        return UiModeManager.MODE_NIGHT_AUTO;
+    }
+
     public static void apply(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            UiModeManager manager = context.getSystemService(UiModeManager.class);
-            if (manager == null) return;
-            Settings.ThemeMode mode = Settings.get(context).themeMode();
-            int nightMode = mode == Settings.ThemeMode.DARK ? UiModeManager.MODE_NIGHT_YES
-                    : mode == Settings.ThemeMode.LIGHT ? UiModeManager.MODE_NIGHT_NO
-                    : UiModeManager.MODE_NIGHT_AUTO;
-            manager.setApplicationNightMode(nightMode);
+            try {
+                UiModeManager manager = context.getSystemService(UiModeManager.class);
+                if (manager == null) return;
+                manager.setApplicationNightMode(nightModeFor(Settings.get(context).themeMode()));
+            } catch (RuntimeException ignored) { }
         }
     }
 

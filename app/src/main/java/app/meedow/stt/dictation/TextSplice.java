@@ -46,7 +46,7 @@ public final class TextSplice {
     }
 
     static boolean validRange(CharSequence text, int start, int end) {
-        return boundary(text, start) && boundary(text, end);
+        return text != null && boundary(text, start) && boundary(text, end);
     }
 
     private static boolean boundary(CharSequence text, int offset) {
