@@ -71,3 +71,10 @@ These commands require a configured Android SDK and Java environment. See [scrip
 ## License
 
 The project is available under the [MIT License](LICENSE). Models and third-party dependencies have their own licenses and notices. See [References](REFERENCES.md) and the app's Licenses screen.
+
+## Meedow Speak 0.2.8
+
+One signed arm64 APK, version code 22.
+
+[APK checksum](builds/v0.2.8.sha256)
+
