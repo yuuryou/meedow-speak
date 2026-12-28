@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'app.meedow.stt.engine'
+    compileSdk 36
+    buildFeatures {
+        buildConfig = true
+    }
+    defaultConfig {
+        buildConfigField 'boolean', 'QNN_BUNDLED', rootProject.ext.qnnEnabled.toString()
+        minSdk 28
+    }
+}
+
+dependencies {
+    compileOnly files(rootProject.ext.sherpaAar)
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.21'
+    implementation 'com.github.houbb:opencc4j:1.14.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.named('preBuild') {
+    dependsOn rootProject.tasks.named('verifySherpa')
+}

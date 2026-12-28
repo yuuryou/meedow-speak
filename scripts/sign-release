@@ -1,0 +1,19 @@
+#!/bin/sh
+# Sign the verified, aligned release artifact outside CI. Never pass passwords on argv.
+set -eu
+umask 077
+test "$#" = 2 || { echo 'Usage: scripts/sign-release unsigned.apk output.apk' >&2; exit 2; }
+test -f "$1" && test ! -e "$2" || { echo 'Need input file and unused output path' >&2; exit 2; }
+: "${MEEDOW_KEYSTORE:?Set the path to the original release keystore}"
+: "${MEEDOW_KEYSTORE_PASSWORD_FILE:?Set the path to the protected password file}"
+signer="${APKSIGNER:-apksigner}"
+expected=ed5155bd1613357706a0dca72715153e60d3e0cd1e9ab87fcfd7e590eb8e2c13
+work=$(mktemp -d "$(dirname "$2")/.sign-XXXXXXXX")
+trap 'rm -f "$work/out.apk" "$work/verification"; rmdir "$work"' EXIT
+"$signer" sign --ks "$MEEDOW_KEYSTORE" --ks-key-alias "${MEEDOW_KEY_ALIAS:-meedow-release}" \
+    --ks-pass "file:$MEEDOW_KEYSTORE_PASSWORD_FILE" --v4-signing-enabled false \
+    --out "$work/out.apk" "$1"
+"$signer" verify --verbose --print-certs "$work/out.apk" > "$work/verification"
+grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$work/verification"
+grep -Fx 'Number of signers: 1' "$work/verification"
+mv "$work/out.apk" "$2"

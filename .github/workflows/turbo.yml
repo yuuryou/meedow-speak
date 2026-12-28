@@ -1,0 +1,111 @@
+name: Unified Turbo
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Sign with GitHub Secrets and publish GitHub Release
+        type: boolean
+        default: false
+      prerelease:
+        description: Mark GitHub Release as prerelease
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      unsigned_sha256: ${{ steps.package.outputs.unsigned_sha256 }}
+      source_sha: ${{ github.sha }}
+    env:
+      MEEDOW_QNN: '1'
+      MEEDOW_BUNDLE_MODELS: '1'
+      MEEDOW_CACHE: /home/runner/meedow
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+      - run: python3 scripts/test-turbo.py
+      - run: |
+          rustup target add aarch64-linux-android
+          scripts/build-quiet
+      - uses: actions/cache/restore@v4
+        id: runtime
+        with:
+          path: /home/runner/meedow/qnn-turbo-release
+          key: turbo-${{ hashFiles('scripts/build-qnn-runtime', 'scripts/patch-qnn-turbo.py', 'scripts/qnn-turbo-context.h', 'scripts/fetch-models') }}
+      - if: steps.runtime.outputs.cache-hit != 'true'
+        run: |
+          df -h .
+          scripts/build-qnn-runtime
+          df -h .
+          rm -rf "$MEEDOW_CACHE/tmp/qnn" "$MEEDOW_CACHE/downloads/turbo"
+          find "$MEEDOW_CACHE/downloads" -name '*.zip' -delete
+      - if: steps.runtime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/meedow/qnn-turbo-release
+          key: ${{ steps.runtime.outputs.cache-primary-key }}
+      - uses: actions/cache@v4
+        id: cleanup
+        with:
+          path: app/build/quiet/jni/arm64-v8a/libcleanup.so
+          key: cleanup-${{ hashFiles('scripts/build-cleanup','app/src/main/cpp/**') }}
+      - if: steps.cleanup.outputs.cache-hit != 'true'
+        run: scripts/build-cleanup
+      - run: |
+          scripts/fetch-models
+          du -sh "$MEEDOW_CACHE"/*
+          df -h .
+      - id: package
+        run: |
+          ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx5g testReleaseUnitTest
+          ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx4g :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          unzip -p unsigned.apk lib/arm64-v8a/libquiet.so > quiet.so
+          nm -D quiet.so | grep Java_app_meedow_stt_audio_QuietInput_process
+          unzip -p unsigned.apk lib/arm64-v8a/libcleanup.so > cleanup.so
+          nm -D cleanup.so | grep Java_app_meedow_stt_engine_LocalCleanup_generate
+          sha256sum unsigned.apk
+          echo "unsigned_sha256=$(sha256sum unsigned.apk | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified
+          path: unsigned.apk
+          compression-level: 0
+
+  release:
+    if: ${{ inputs.publish_release == true }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'build-tools;36.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unified
+          path: ${{ runner.temp }}/release-work
+      - env:
+          UNSIGNED_APK: ${{ runner.temp }}/release-work/unsigned.apk
+          EXPECTED_UNSIGNED_SHA256: ${{ needs.build.outputs.unsigned_sha256 }}
+          SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          MEEDOW_KEYSTORE_B64: ${{ secrets.MEEDOW_KEYSTORE_B64 }}
+          MEEDOW_KEYSTORE_PASSWORD: ${{ secrets.MEEDOW_KEYSTORE_PASSWORD }}
+          MEEDOW_KEY_ALIAS: ${{ secrets.MEEDOW_KEY_ALIAS }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-publish-release
+      - if: always()
+        run: rm -rf "${{ runner.temp }}/release-work"

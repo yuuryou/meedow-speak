@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# Sign a verified Unified Turbo unsigned.apk using GitHub Actions secrets, record checksum,
+# update README.md, push main + annotated tag, and publish the GitHub Release.
+set -euo pipefail
+umask 077
+
+: "${UNSIGNED_APK:?Set UNSIGNED_APK to the downloaded unsigned.apk path}"
+: "${EXPECTED_UNSIGNED_SHA256:?Set EXPECTED_UNSIGNED_SHA256 from the Unified Turbo build log}"
+: "${SOURCE_SHA:?Set SOURCE_SHA to the exact commit SHA built by Unified Turbo}"
+
+if [[ -z "${MEEDOW_KEYSTORE_B64:-}" || -z "${MEEDOW_KEYSTORE_PASSWORD:-}" ]]; then
+    echo "Error: MEEDOW_KEYSTORE_B64 and MEEDOW_KEYSTORE_PASSWORD secrets must be configured." >&2
+    exit 1
+fi
+
+test -f "$UNSIGNED_APK" || { echo "Error: UNSIGNED_APK not found: $UNSIGNED_APK" >&2; exit 1; }
+
+EXPECTED_SHA=$(printf '%s' "$EXPECTED_UNSIGNED_SHA256" | tr 'A-F' 'a-f' | tr -d '[:space:]')
+if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "Error: EXPECTED_UNSIGNED_SHA256 must be a 64-character hex SHA-256 digest." >&2
+    exit 1
+fi
+
+if [[ -z "${APKSIGNER:-}" ]]; then
+    if [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
+        APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+    else
+        APKSIGNER="apksigner"
+    fi
+fi
+
+if [[ -z "${AAPT2:-}" ]]; then
+    if [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
+        AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+    else
+        AAPT2="aapt2"
+    fi
+fi
+
+SIGN_DIR=$(mktemp -d "${RUNNER_TEMP:-/tmp}/meedow-sign-XXXXXXXX")
+trap 'rm -rf "$SIGN_DIR"' EXIT
+
+# 1. Verify unsigned intermediate matches the build log before touching signing material.
+printf '%s  %s\n' "$EXPECTED_SHA" "$UNSIGNED_APK" | sha256sum -c -
+
+# 2. Verify exact source commit exists in local history.
+git cat-file -e "${SOURCE_SHA}^{commit}"
+
+# 3. Materialize signing material strictly inside ephemeral private temp dir.
+printf '%s' "$MEEDOW_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$SIGN_DIR/keystore"
+chmod 600 "$SIGN_DIR/keystore"
+printf '%s\n' "$MEEDOW_KEYSTORE_PASSWORD" > "$SIGN_DIR/password"
+chmod 600 "$SIGN_DIR/password"
+
+# 4. Validate unsigned APK metadata against the exact source commit's app/build.gradle.
+BADGING=$("$AAPT2" dump badging "$UNSIGNED_APK")
+if printf '%s\n' "$BADGING" | grep -q "application-debuggable"; then
+    echo "Error: unsigned APK is debuggable; refusing release." >&2
+    exit 1
+fi
+
+read -r VERSION VERSION_CODE < <(python3 - "$BADGING" "$SOURCE_SHA" <<'PY'
+import re, subprocess, sys
+badging, sha = sys.argv[1], sys.argv[2]
+m_code = re.search(r"versionCode='([^']+)'", badging)
+m_name = re.search(r"versionName='([^']+)'", badging)
+if not m_code or not m_name:
+    raise SystemExit("Error: could not parse versionCode/versionName from aapt2 badging.")
+apk_code, apk_name = m_code.group(1), m_name.group(1)
+gradle = subprocess.check_output(["git", "show", f"{sha}:app/build.gradle"], text=True)
+g_code = re.search(r"\bversionCode\s+(\d+)", gradle)
+g_name = re.search(r"\bversionName\s+['\"]([^'\"]+)['\"]", gradle)
+if not g_code or not g_name:
+    raise SystemExit("Error: could not parse versionCode/versionName from source app/build.gradle.")
+if apk_code != g_code.group(1) or apk_name != g_name.group(1):
+    raise SystemExit(
+        f"Error: APK version ({apk_name}/{apk_code}) does not match {sha} ({g_name.group(1)}/{g_code.group(1)})."
+    )
+print(apk_name, apk_code)
+PY
+)
+
+TAG="v${VERSION}"
+APK_NAME="Meedow-${VERSION}.apk"
+SIGNED_APK="$SIGN_DIR/$APK_NAME"
+CHECKSUM_FILE="builds/${TAG}.sha256"
+
+# 5. Refuse to overwrite any existing tag or GitHub Release.
+if git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
+    echo "Error: tag ${TAG} already exists locally." >&2
+    exit 1
+fi
+if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+    echo "Error: tag ${TAG} already exists on origin." >&2
+    exit 1
+fi
+if gh release view "$TAG" >/dev/null 2>&1; then
+    echo "Error: GitHub Release ${TAG} already exists." >&2
+    exit 1
+fi
+
+# 6. Sign using scripts/sign-release (enforces pinned 0.2.8 cert ed5155bd... and 1 signer).
+MEEDOW_KEYSTORE="$SIGN_DIR/keystore" \
+MEEDOW_KEYSTORE_PASSWORD_FILE="$SIGN_DIR/password" \
+MEEDOW_KEY_ALIAS="${MEEDOW_KEY_ALIAS:-meedow-release}" \
+APKSIGNER="$APKSIGNER" \
+scripts/sign-release "$UNSIGNED_APK" "$SIGNED_APK"
+
+# 7. Confirm signed APK is non-debuggable and matches version metadata.
+SIGNED_BADGING=$("$AAPT2" dump badging "$SIGNED_APK")
+if printf '%s\n' "$SIGNED_BADGING" | grep -q "application-debuggable"; then
+    echo "Error: signed APK is debuggable; aborting." >&2
+    exit 1
+fi
+printf '%s\n' "$SIGNED_BADGING" | grep -q "versionCode='${VERSION_CODE}' versionName='${VERSION}'"
+
+# 8. Record signed checksum and update README.md.
+mkdir -p builds
+(cd "$SIGN_DIR" && sha256sum "$APK_NAME") > "$CHECKSUM_FILE"
+cat "$CHECKSUM_FILE"
+
+python3 scripts/prepare-release-record.py update-readme README.md "$VERSION" "$VERSION_CODE" "$CHECKSUM_FILE"
+
+# 9. Commit build record, tag exact source commit, push main + tag, and verify remote refs.
+git config user.name "Meedow Build"
+git config user.email "build@meedow.invalid"
+git add "$CHECKSUM_FILE" README.md
+git commit -m "Record signed ${VERSION} build and checksum"
+git tag -a "$TAG" "$SOURCE_SHA" -m "Meedow Speak ${VERSION}"
+
+git push origin HEAD:refs/heads/main "refs/tags/${TAG}"
+
+LOCAL_MAIN=$(git rev-parse HEAD)
+LOCAL_TAG=$(git rev-parse "refs/tags/${TAG}")
+REMOTE_MAIN=$(git ls-remote origin refs/heads/main | awk '{print $1}')
+REMOTE_TAG=$(git ls-remote origin "refs/tags/${TAG}" | awk '{print $1}')
+REMOTE_PEELED=$(git ls-remote origin "refs/tags/${TAG}^{}" | awk '{print $1}')
+test "$REMOTE_MAIN" = "$LOCAL_MAIN"
+test "$REMOTE_TAG" = "$LOCAL_TAG"
+test "$REMOTE_PEELED" = "$SOURCE_SHA"
+
+# 10. Publish GitHub Release with ONLY the signed APK (never unsigned.apk).
+python3 scripts/prepare-release-record.py extract-notes README.md "$VERSION" > "$SIGN_DIR/notes.md"
+RELEASE_ARGS=(
+    "$TAG"
+    "$SIGNED_APK"
+    --title "Meedow Speak ${VERSION}"
+    --notes-file "$SIGN_DIR/notes.md"
+)
+if [[ "${PRERELEASE:-false}" == "true" ]]; then
+    RELEASE_ARGS+=(--prerelease)
+fi
+gh release create "${RELEASE_ARGS[@]}"
+
+gh release view "$TAG" --json url,tagName,isPrerelease,assets

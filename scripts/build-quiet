@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=app/build/quiet
+mkdir -p "$out/jni/arm64-v8a"
+src=app/src/main/rust
+rustc --test "$src/quiet.rs" -o "$out/tests"
+"$out/tests"
+rustc --target aarch64-linux-android --crate-type staticlib -C opt-level=3 -C panic=abort "$src/quiet.rs" -o "$out/libquiet.a"
+bin="${ANDROID_NDK:-$ANDROID_HOME/ndk/28.2.13676358}/toolchains/llvm/prebuilt/$(uname -s | tr A-Z a-z)-x86_64/bin"
+"$bin/aarch64-linux-android28-clang" -shared -fPIC -O3 -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,--exclude-libs,ALL -s "$src/bridge.c" "$out/libquiet.a" -ldl -lm -llog -o "$out/jni/arm64-v8a/libquiet.so"

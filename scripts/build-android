@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export MEEDOW_CACHE="${MEEDOW_CACHE:-$HOME/.cache/meedow-speak}"
+export ANDROID_HOME="${ANDROID_HOME:-$MEEDOW_CACHE/sdk}"
+export ANDROID_USER_HOME="$MEEDOW_CACHE/home"
+export GRADLE_USER_HOME="$MEEDOW_CACHE/gradle"
+export TMPDIR="$MEEDOW_CACHE/tmp"
+mkdir -p "$ANDROID_USER_HOME" "$GRADLE_USER_HOME" "$TMPDIR"
+if [ -z "${JAVA_HOME:-}" ]; then
+    JAVA_HOME=$(find "$MEEDOW_CACHE/jdk" -type d -path '*/Contents/Home' | head -n 1)
+    export JAVA_HOME
+fi
+cd "$project"
+if [ "$#" -eq 0 ]; then
+    set -- :app:assembleDebug
+fi
+exec ./gradlew --no-daemon -Duser.home="$ANDROID_USER_HOME" -Djava.io.tmpdir="$TMPDIR" "$@"

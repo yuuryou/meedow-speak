@@ -1,0 +1,104 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.meedow.stt'
+    compileSdk 36
+    sourceSets.main.jniLibs.srcDir 'build/quiet/jni'
+    sourceSets.test.java.srcDir "src/sharedTest/java"
+    sourceSets.androidTest.java.srcDir "src/sharedTest/java"
+    androidResources.noCompress += ["onnx"]
+
+    defaultConfig {
+        applicationId 'app.meedow.speak'
+        testInstrumentationRunner 'app.meedow.stt.DeviceBenchmark'
+        minSdk 28
+        targetSdk 36
+        versionCode 22
+        versionName '0.2.8'
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+
+    // Release signing. The keystore and password file always live outside the repository.
+    // If either environment variable or file is absent the release build still assembles
+    // unsigned rather than failing the build.
+    signingConfigs {
+        debugConfig {
+            storeFile file("${rootDir}/debug.keystore")
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        release {
+            def storePath = providers.environmentVariable('MEEDOW_KEYSTORE').orNull
+            def passwordPath = providers.environmentVariable('MEEDOW_KEYSTORE_PASSWORD_FILE').orNull
+            if (storePath && passwordPath) {
+                def store = file(storePath)
+                def passwordFile = file(passwordPath)
+                if (store.isFile() && passwordFile.isFile()) {
+                    storeFile store
+                    storePassword passwordFile.text.trim()
+                    keyAlias providers.environmentVariable('MEEDOW_KEY_ALIAS')
+                            .getOrElse('meedow-release')
+                    keyPassword storePassword
+                }
+            }
+        }
+    }
+
+    // Compress native .so libraries inside the APK (also required by QNN to load from
+    // nativeLibraryDir) and omit the unused C/C++ NDK API libraries (Java JNI only loads
+    // libsherpa-onnx-jni.so and libonnxruntime.so) so the debug APK stays under 32 MiB
+    // while running natively on both arm64-v8a phones and x86_64 emulators.
+    packaging.jniLibs.useLegacyPackaging = true
+    packaging.jniLibs.excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so']
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debugConfig
+        }
+        release {
+            // Left off deliberately. R8 would have to keep every sherpa-onnx JNI entry
+            // point, and that has not been validated against the native models on a real
+            // device. Turning it on is a release decision, not something to enable blind.
+            minifyEnabled false
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation project(':engine')
+    implementation files(rootProject.ext.sherpaAar)
+    // Test-only. Nothing here is packaged into the APK, so the shipped dependency and
+    // license surface is unchanged: the app itself adds no third-party code.
+    testImplementation 'junit:junit:4.13.2'
+}
+
+if (rootProject.ext.bundleModels) {
+    def modelAssets = layout.buildDirectory.dir(rootProject.ext.qnnEnabled
+            ? 'generated/model-assets-qnn' : 'generated/model-assets')
+    def stageModels = tasks.register('stageModels', Sync) {
+        from(new File(rootProject.ext.meedowCache, 'models')) {
+            include 'turbo-encoder.int8.onnx', 'turbo-decoder.int8.onnx', 'turbo-tokens.txt',
+                    'silero_vad.onnx', 'speaker.onnx'
+            into 'models'
+        }
+        if (rootProject.ext.qnnEnabled) {
+            from(new File(rootProject.ext.qnnBundle, 'assets'))
+        }
+        into modelAssets
+        doFirst {
+            if (source.files.size() != (rootProject.ext.qnnEnabled ? 11 : 5)) {
+                throw new GradleException('Missing pinned model or QNN assets. Run scripts/fetch-models and, for QNN, scripts/build-qnn-runtime.')
+            }
+        }
+    }
+    android.sourceSets.main.assets.srcDir(modelAssets)
+    tasks.named('preBuild') { dependsOn stageModels }
+}

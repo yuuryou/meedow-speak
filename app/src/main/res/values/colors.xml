@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Palette: deep green #123E38 with pale #E6F9EF foreground and soft neutral surfaces.
+      Semantic tokens allow light and dark resources to switch cleanly with zero UI libraries.
+    -->
+    <color name="meedow_primary">#123E38</color>
+    <color name="meedow_on_primary">#E6F9EF</color>
+    <color name="meedow_accent">#1F7A68</color>
+    <color name="meedow_accent_soft">#E2F1EC</color>
+    <color name="meedow_background">#F4F7F5</color>
+    <color name="meedow_surface">#FFFFFF</color>
+    <color name="meedow_surface_variant">#EBF1EE</color>
+    <color name="meedow_divider">#E2EBE6</color>
+    <color name="meedow_border">#1A123E38</color>
+    <color name="meedow_text">#101816</color>
+    <color name="meedow_text_muted">#52625C</color>
+    <color name="meedow_error">#A3261F</color>
+    <color name="meedow_error_soft">#FCECEB</color>
+    <color name="meedow_recording">#C0392B</color>
+    <color name="meedow_warning">#8C5A08</color>
+    <color name="meedow_warning_soft">#FDF3DC</color>
+    <color name="meedow_bubble_panel">#F2FFFFFF</color>
+    <color name="meedow_switch_off">#64736E</color>
+    <color name="meedow_switch_track_on">#A7D7C7</color>
+    <color name="meedow_switch_track_off">#DDE4E1</color>
+    <color name="meedow_switch_disabled">#C1CDC8</color>
+    <color name="meedow_preview_line">#D1DDD7</color>
+    <color name="meedow_scrim">#73000000</color>
+</resources>

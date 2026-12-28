@@ -1,0 +1,1038 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/meedow_background"
+    android:orientation="vertical">
+
+    <!-- Sticky Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/meedow_surface"
+        android:gravity="center_vertical"
+        android:minHeight="60dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="8dp">
+
+        <ImageButton
+            android:id="@+id/pref_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/go_back"
+            android:src="@drawable/ic_pref_back" />
+
+        <TextView
+            android:id="@+id/pref_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/settings_title"
+            android:textColor="@color/meedow_text"
+            android:textSize="22sp" />
+
+        <SearchView
+            android:id="@+id/pref_search"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:queryHint="@string/find25" />
+    </LinearLayout>
+
+    <View style="@style/Pref.Divider" />
+
+    <!-- Category Filter Chip Bar -->
+    <HorizontalScrollView
+        android:id="@+id/pref_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/meedow_surface"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="10dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/pref_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView android:id="@+id/chip_all" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/filter_all" />
+            <TextView android:id="@+id/chip_speech" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/speech25" />
+            <TextView android:id="@+id/chip_bubble" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/bubble25" />
+            <TextView android:id="@+id/chip_text" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/cat_text_ai" />
+            <TextView android:id="@+id/chip_system" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/cat_system" />
+            <TextView android:id="@+id/chip_private" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/cat_privacy" />
+            <TextView android:id="@+id/chip_engine" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/engine25" />
+            <TextView android:id="@+id/chip_app" style="@style/Pref.CategoryChip" android:clickable="true" android:focusable="true" android:text="@string/cat_app" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <View style="@style/Pref.Divider" />
+
+    <ScrollView
+        android:id="@+id/pref_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:id="@+id/pref_groups"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusableInTouchMode="true"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="36dp">
+
+            <!-- Search Result Count Pill -->
+            <TextView
+                android:id="@+id/search_summary"
+                style="@style/Pref.ValueBadge"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
+
+            <!-- Empty Search Card -->
+            <LinearLayout
+                android:id="@+id/no_results_card"
+                style="@style/Pref.Card"
+                android:gravity="center_horizontal"
+                android:paddingTop="24dp"
+                android:paddingBottom="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/no_results25"
+                    android:textColor="@color/meedow_text"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/clear_search_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_pill_outline"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="@string/clear_search"
+                    android:textAllCaps="false"
+                    android:textColor="@color/meedow_accent"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Status Overview Banner Card -->
+            <LinearLayout
+                android:id="@+id/overview_card"
+                style="@style/Pref.Card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/overview_engine"
+                        style="@style/Pref.ValueBadge"
+                        android:layout_marginEnd="6dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/provider_unknown" />
+
+                    <TextView
+                        android:id="@+id/overview_ai"
+                        style="@style/Pref.ValueBadge"
+                        android:layout_marginEnd="6dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/ai_pill_off" />
+
+                    <TextView
+                        android:id="@+id/overview_permissions"
+                        style="@style/Pref.ValueBadge"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:maxLines="1"
+                        android:text="@string/diag_state_ok" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/overview_stats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="2dp"
+                    android:textColor="@color/meedow_text_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- 1. Dictation Card -->
+            <LinearLayout
+                android:id="@+id/group_speech"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_speech" />
+                    <TextView style="@style/Pref.Section" android:text="@string/speech25" />
+                </LinearLayout>
+
+                <TextView style="@style/Pref.Hint" android:text="@string/quiet_input" />
+
+                <LinearLayout
+                    android:id="@+id/row_dictation_lang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView style="@style/Pref.Label" android:text="@string/settings_language" />
+
+                    <RadioGroup
+                        android:id="@+id/dictation_language_group"
+                        style="@style/Pref.SegmentGroup">
+                        <RadioButton android:id="@+id/dictation_language_auto" style="@style/Pref.SegmentButton" android:text="@string/seg_auto" />
+                        <RadioButton android:id="@+id/dictation_language_en" style="@style/Pref.SegmentButton" android:text="@string/seg_en" />
+                        <RadioButton android:id="@+id/dictation_language_zh" style="@style/Pref.SegmentButton" android:text="@string/seg_zh" />
+                    </RadioGroup>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_script"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView style="@style/Pref.Label" android:text="@string/script25" />
+
+                    <RadioGroup
+                        android:id="@+id/script_group"
+                        style="@style/Pref.SegmentGroup">
+                        <RadioButton android:id="@+id/script_tw" style="@style/Pref.SegmentButton" android:text="@string/seg_tw" />
+                        <RadioButton android:id="@+id/script_cn" style="@style/Pref.SegmentButton" android:text="@string/seg_cn" />
+                    </RadioGroup>
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/row_continuous"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/settings_continuous_listening" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/continuous25" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/continuous_listening_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/settings_continuous_listening" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_haptics"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_haptics_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_haptics_desc" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/haptics_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/pref_haptics_title" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_sounds"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_sound_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_sound_desc" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/sound_cues_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/pref_sound_title" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_mic_pref"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_mic_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_mic_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/mic_pref_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_media_ducking"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_ducking_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_ducking_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/media_ducking_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 2. Floating Microphone Card -->
+            <LinearLayout
+                android:id="@+id/group_bubble"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_bubble" />
+                    <TextView style="@style/Pref.Section" android:text="@string/bubble25" />
+                    <Button
+                        android:id="@+id/bubble_reset_button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_pill_outline"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="@string/action_reset"
+                        android:textAllCaps="false"
+                        android:textColor="@color/meedow_accent"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView style="@style/Pref.Hint" android:text="@string/bubble_hint25" />
+
+                <!-- Enhanced Preview Stage -->
+                <FrameLayout
+                    android:id="@+id/row_bubble_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_preview_stage"
+                    android:padding="14dp">
+
+                    <!-- Mock editor lines to judge opacity realistically -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:importantForAccessibility="noHideDescendants"
+                        android:orientation="vertical">
+                        <View android:layout_width="180dp" android:layout_height="8dp" android:layout_marginBottom="10dp" android:background="@color/meedow_preview_line" />
+                        <View android:layout_width="220dp" android:layout_height="8dp" android:layout_marginBottom="10dp" android:background="@color/meedow_preview_line" />
+                        <View android:layout_width="140dp" android:layout_height="8dp" android:background="@color/meedow_preview_line" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/bubble_script_preview"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/script_badge"
+                            android:gravity="center"
+                            android:importantForAccessibility="no"
+                            android:text="繁"
+                            android:textColor="@color/meedow_on_primary"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:id="@+id/bubble_appearance_preview"
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            android:background="@drawable/bg_circle_primary"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_bubble_cat" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_bubble_size"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                        <TextView style="@style/Pref.Label" android:layout_width="0dp" android:layout_weight="1" android:labelFor="@+id/bubble_size_seek" android:text="@string/size25" />
+                        <TextView android:id="@+id/bubble_size_value" style="@style/Pref.ValueBadge" />
+                    </LinearLayout>
+                    <SeekBar android:id="@id/bubble_size_seek" android:layout_width="match_parent" android:layout_height="44dp" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_bubble_alpha"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                        <TextView style="@style/Pref.Label" android:layout_width="0dp" android:layout_weight="1" android:labelFor="@+id/bubble_alpha_seek" android:text="@string/opacity25" />
+                        <TextView android:id="@+id/bubble_alpha_value" style="@style/Pref.ValueBadge" />
+                    </LinearLayout>
+                    <SeekBar android:id="@id/bubble_alpha_seek" android:layout_width="match_parent" android:layout_height="44dp" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_bubble_idle"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_idle_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_idle_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/bubble_idle_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 3. Text, AI & Vocabulary Card -->
+            <LinearLayout
+                android:id="@+id/group_text"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_text" />
+                    <TextView style="@style/Pref.Section" android:text="@string/cat_text_ai" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_literal"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/literal25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/literal_hint25" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/literal_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/literal25" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/literal_banner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_banner_warning"
+                    android:padding="10dp"
+                    android:text="@string/literal_paused_banner"
+                    android:textColor="@color/meedow_warning"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_cleanup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/row_cleanup_toggle"
+                        style="@style/Pref.RowContainer"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                            <TextView style="@style/Pref.RowTitle" android:text="@string/cleanup_title" />
+                            <TextView android:id="@+id/cleanup_status" style="@style/Pref.RowSubtitle" android:text="@string/cleanup_off" />
+                        </LinearLayout>
+                        <Switch android:id="@+id/cleanup_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/cleanup_title" android:saveEnabled="false" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/cleanup_progress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="6dp"
+                        android:layout_marginBottom="8dp"
+                        android:max="100"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/cleanup_retry"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_pill_outline"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="@string/cleanup_again"
+                        android:textAllCaps="false"
+                        android:textColor="@color/meedow_accent"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_writing_style"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_style_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_style_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/writing_style_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_app_style_toggle"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_app_style_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_app_style_desc" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/app_style_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/pref_app_style_title" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_app_style_rules"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_app_style_rules_title" />
+                        <TextView android:id="@+id/app_style_rules_count" style="@style/Pref.RowSubtitle" android:text="@string/pref_app_style_rules_hint" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_smart"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/format25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/format_hint25" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/smart_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/format25" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_case"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <TextView style="@style/Pref.RowTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/case24" />
+                    <Switch android:id="@+id/case_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/case24" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_punct"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <TextView style="@style/Pref.RowTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/punct24" />
+                    <Switch android:id="@+id/punct_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/punct24" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_emoji"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/settings_auto_emoji" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/settings_auto_emoji_desc" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/auto_emoji_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/settings_auto_emoji" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_lexicon"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/settings_lexicon" />
+                        <TextView android:id="@+id/lexicon_count_value" style="@style/Pref.RowSubtitle" android:text="@string/settings_lexicon_desc" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_rules"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/rules25" />
+                        <TextView android:id="@+id/rules_count_value" style="@style/Pref.RowSubtitle" android:text="@string/rule_hint25" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 4. System & Shortcuts Card -->
+            <LinearLayout
+                android:id="@+id/group_system"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_system" />
+                    <TextView style="@style/Pref.Section" android:text="@string/cat_system" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_qs_tile"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_tile_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_tile_desc" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_tile" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_auto_copy"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_autocopy_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_autocopy_desc" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/auto_copy_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/pref_autocopy_title" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_process_text"
+                    style="@style/Pref.RowContainer">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_process_text_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_process_text_desc" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_share_audio"
+                    style="@style/Pref.RowContainer">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_share_audio_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_share_audio_desc" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_voice_kb"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/voice_keyboard25" />
+                        <TextView android:id="@+id/voice_kb_status" style="@style/Pref.RowSubtitle" android:text="@string/diag_state_missing" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_recognition_service"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_rec_service_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_rec_service_desc" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_tools"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/show_tools25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_tools_desc" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 5. Privacy, History & Backup Card -->
+            <LinearLayout
+                android:id="@+id/group_private_section"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_private_section" />
+                    <TextView style="@style/Pref.Section" android:text="@string/cat_privacy" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_private"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/privacy25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/privacy_hint25" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/private_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/privacy25" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_voiceprint_gate"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/voice25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/settings_voiceprint_gate_desc" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/voiceprint_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/voice25" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_voiceprint_enroll"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/enroll25" />
+                        <TextView android:id="@+id/voiceprint_status" style="@style/Pref.RowSubtitle" android:text="@string/setup_state_optional" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_retry"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/retry25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/retry_hint25" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/retry_switch" style="@style/Pref.Row.Toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/retry25" android:saveEnabled="false" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_retention"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_retention_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_retention_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/retention_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_export_history"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_export_history_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_export_history_desc" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_clear_unpinned"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_clear_history_title" android:textColor="@color/meedow_error" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_clear_history_desc" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_export_settings"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/backup25" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/backup_hint25" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_import_settings"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/restore25" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 6. Speech Engine Card -->
+            <LinearLayout
+                android:id="@+id/group_engine"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_engine" />
+                    <TextView style="@style/Pref.Section" android:text="@string/engine25" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_model"
+                    style="@style/Pref.RowContainer">
+                    <TextView style="@style/Pref.RowTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/model_label" />
+                    <TextView android:id="@+id/model_value" style="@style/Pref.ValueBadge" android:text="@string/model_value" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_provider"
+                    style="@style/Pref.RowContainer">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/provider_label" />
+                        <TextView android:id="@+id/provider_value" style="@style/Pref.RowSubtitle" android:text="@string/provider_unknown" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_backend"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <RadioGroup
+                        android:id="@+id/backend_group"
+                        style="@style/Pref.SegmentGroup"
+                        android:layout_marginTop="4dp">
+                        <RadioButton android:id="@+id/backend_auto" style="@style/Pref.SegmentButton" android:text="@string/seg_auto" />
+                        <RadioButton android:id="@+id/backend_performance" style="@style/Pref.SegmentButton" android:text="@string/seg_perf" />
+                        <RadioButton android:id="@+id/backend_cpu" style="@style/Pref.SegmentButton" android:text="@string/seg_cpu" />
+                    </RadioGroup>
+                    <TextView android:id="@+id/cpu_hint" style="@style/Pref.Hint" android:text="@string/cpu25" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_vad_engine"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_vad_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_vad_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/vad_engine_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_denoiser"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="12dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_denoiser_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/pref_denoiser_desc" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/denoiser_value" style="@style/Pref.ValueBadge" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_diag_toggle"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/pref_diag_title" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/diag24" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/diag_expand_label" style="@style/Pref.ValueBadge" android:text="@string/action_show" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/diag_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:background="@drawable/bg_preview_stage"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:visibility="gone">
+                    <TextView android:id="@+id/diagnostics" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/meedow_text" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 7. App & Appearance Card -->
+            <LinearLayout
+                android:id="@+id/group_app"
+                style="@style/Pref.Card">
+
+                <LinearLayout style="@style/Pref.CardHeader">
+                    <ImageView style="@style/Pref.IconBadge" android:src="@drawable/ic_pref_app" />
+                    <TextView style="@style/Pref.Section" android:text="@string/cat_app" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_theme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView style="@style/Pref.Label" android:text="@string/pref_theme_title" />
+                    <RadioGroup
+                        android:id="@+id/theme_group"
+                        style="@style/Pref.SegmentGroup">
+                        <RadioButton android:id="@+id/theme_system" style="@style/Pref.SegmentButton" android:text="@string/settings_ui_system" />
+                        <RadioButton android:id="@+id/theme_light" style="@style/Pref.SegmentButton" android:text="@string/theme_light" />
+                        <RadioButton android:id="@+id/theme_dark" style="@style/Pref.SegmentButton" android:text="@string/theme_dark" />
+                    </RadioGroup>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_ui_lang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView style="@style/Pref.Label" android:text="@string/settings_ui_language" />
+                    <RadioGroup
+                        android:id="@+id/ui_language_group"
+                        style="@style/Pref.SegmentGroup">
+                        <RadioButton android:id="@+id/ui_language_system" style="@style/Pref.SegmentButton" android:text="@string/settings_ui_system" />
+                        <RadioButton android:id="@+id/ui_language_en" style="@style/Pref.SegmentButton" android:text="@string/settings_ui_en" />
+                        <RadioButton android:id="@+id/ui_language_zh" style="@style/Pref.SegmentButton" android:text="@string/settings_ui_zh" />
+                    </RadioGroup>
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/row_setup"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/access25" />
+                        <TextView android:id="@+id/setup_status_value" style="@style/Pref.RowSubtitle" android:text="@string/diag_state_ok" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_errors"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/errors26" />
+                        <TextView android:id="@+id/errors_count_value" style="@style/Pref.RowSubtitle" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+
+                <View style="@style/Pref.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_licenses"
+                    style="@style/Pref.RowContainer"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingEnd="10dp">
+                        <TextView style="@style/Pref.RowTitle" android:text="@string/settings_licenses" />
+                        <TextView style="@style/Pref.RowSubtitle" android:text="@string/settings_licenses_desc" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_pref_next" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- App Version Footer -->
+            <TextView
+                android:id="@+id/app_version_footer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="20dp"
+                android:textColor="@color/meedow_text_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

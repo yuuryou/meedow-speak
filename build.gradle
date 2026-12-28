@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+    id 'com.android.library' version '8.13.2' apply false
+}
+
+ext.meedowCache = file(providers.environmentVariable('MEEDOW_CACHE')
+        .getOrElse(new File(gradle.gradleUserHomeDir, 'meedow-cache').absolutePath))
+ext.qnnEnabled = providers.environmentVariable('MEEDOW_QNN').map { it == '1' }.getOrElse(false)
+ext.bundleModels = providers.environmentVariable('MEEDOW_BUNDLE_MODELS')
+        .map { it == '1' }
+        .orElse(gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') })
+        .get()
+ext.qnnBundle = new File(meedowCache, 'qnn-turbo-release')
+ext.stockSherpaAar = new File(meedowCache, 'downloads/sherpa-onnx-2.0.3.aar')
+ext.sherpaAar = qnnEnabled ? new File(qnnBundle, 'sherpa-qnn.aar') : stockSherpaAar
+
+if (bundleModels) {
+    def requiredCacheFiles = [
+            stockSherpaAar,
+            new File(meedowCache, 'models/turbo-encoder.int8.onnx'),
+            new File(meedowCache, 'models/turbo-decoder.int8.onnx'),
+            new File(meedowCache, 'models/turbo-tokens.txt'),
+            new File(meedowCache, 'models/silero_vad.onnx'),
+            new File(meedowCache, 'models/speaker.onnx'),
+    ]
+    if (!requiredCacheFiles.every { it.isFile() }) {
+        def fetchScript = file('scripts/fetch-models')
+        if (fetchScript.isFile()) {
+            def pb = new ProcessBuilder('sh', fetchScript.absolutePath)
+            pb.directory(rootDir)
+            pb.environment().put('MEEDOW_CACHE', meedowCache.absolutePath)
+            pb.inheritIO()
+            def exitCode = pb.start().waitFor()
+            if (exitCode != 0) {
+                throw new GradleException("scripts/fetch-models failed with exit code ${exitCode}")
+            }
+        }
+    }
+} else if (!stockSherpaAar.isFile()) {
+    stockSherpaAar.parentFile.mkdirs()
+    def aarUrl = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar'
+    def pb = new ProcessBuilder('curl', '--fail', '--location', '--silent', '--show-error', '--retry', '3',
+            aarUrl, '--output', stockSherpaAar.absolutePath)
+    pb.inheritIO()
+    def exitCode = pb.start().waitFor()
+    if (exitCode != 0) {
+        throw new GradleException("Failed to download sherpa-onnx AAR (exit code ${exitCode})")
+    }
+}
+
+tasks.register('verifySherpa') {
+    inputs.file(stockSherpaAar)
+    doLast {
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        stockSherpaAar.withInputStream { input ->
+            byte[] buffer = new byte[65536]
+            int size
+            while ((size = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, size)
+            }
+        }
+        if (digest.digest().encodeHex().toString() !=
+                '4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50') {
+            throw new GradleException('sherpa-onnx AAR failed integrity verification')
+        }
+    }
+}

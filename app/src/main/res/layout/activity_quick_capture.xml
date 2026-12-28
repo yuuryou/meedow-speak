@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/qc_scrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/meedow_scrim">
+
+    <LinearLayout
+        android:id="@+id/qc_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_sheet"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="12dp"
+            android:background="@color/meedow_border" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/qc_title"
+                android:textColor="@color/meedow_text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/qc_timer"
+                style="@style/Pref.ValueBadge"
+                android:layout_marginEnd="8dp"
+                android:text="00:00" />
+
+            <ImageButton
+                android:id="@+id/qc_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_cancel"
+                android:src="@drawable/ic_close"
+                android:tint="@color/meedow_text_muted" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/qc_prompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="2"
+            android:paddingTop="4dp"
+            android:textColor="@color/meedow_text"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/qc_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:paddingBottom="10dp"
+            android:text="@string/status_loading"
+            android:textColor="@color/meedow_text_muted"
+            android:textSize="13sp" />
+
+        <app.meedow.stt.ui.WaveformView
+            android:id="@+id/qc_waveform"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_preview_stage"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/qc_script_chip"
+                style="@style/Pref.CategoryChip"
+                android:layout_height="34dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="繁" />
+
+            <TextView
+                android:id="@+id/qc_style_chip"
+                style="@style/Pref.CategoryChip"
+                android:layout_height="34dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/style_natural" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_preview_stage"
+            android:padding="12dp">
+
+            <TextView
+                android:id="@+id/qc_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minLines="3"
+                android:maxLines="8"
+                android:saveEnabled="false"
+                android:textColor="@color/meedow_text"
+                android:textIsSelectable="true"
+                android:textSize="16sp" />
+        </ScrollView>
+
+        <Button
+            android:id="@+id/qc_primary"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_pill_primary"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/listen24"
+            android:textAllCaps="false"
+            android:textColor="@color/meedow_on_primary"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:id="@+id/qc_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/qc_copy"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pill_outline"
+                android:text="@string/action_copy"
+                android:textAllCaps="false"
+                android:textColor="@color/meedow_text"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/qc_share"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pill_outline"
+                android:text="@string/action_share"
+                android:textAllCaps="false"
+                android:textColor="@color/meedow_text"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/qc_ai"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pill_outline"
+                android:text="@string/qc_ai_short"
+                android:textAllCaps="false"
+                android:textColor="@color/meedow_accent"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

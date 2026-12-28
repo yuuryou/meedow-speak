@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=${MEEDOW_CACHE:-$PWD/.gradle}/cleanup
+mkdir -p "$work" app/build/quiet/jni/arm64-v8a
+curl -fsSL --retry 4 https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b6300 -o "$work/source.tgz"
+echo "ae566c9489603ef26d2a3c97bba65beab51e7998ee911445740287c01954bb80  $work/source.tgz" | sha256sum -c -
+tar -xzf "$work/source.tgz" -C "$work"
+export PATH="$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
+ndk="$ANDROID_HOME/ndk/28.2.13676358"
+cmake -S app/src/main/cpp -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DLLAMA_SOURCE="$work/llama.cpp-b6300" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static -DGGML_CPU_ARM_ARCH=armv8-a
+cmake --build "$work/build" --target cleanup --parallel 3
+"$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" "$work/build/libcleanup.so" -o app/build/quiet/jni/arm64-v8a/libcleanup.so

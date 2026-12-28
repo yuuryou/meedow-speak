@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="enrollment_prompts" translatable="false">
+        <item>Bright blue boats drift past the quiet shore.</item>
+        <item>清早下過雨，山上的白雲慢慢散開。</item>
+        <item>Please close the door, 我們一起去喝茶。</item>
+    </string-array>
+</resources>

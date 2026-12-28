@@ -1,0 +1,475 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      English is the default resource set. Every string here has a counterpart in
+      values-zh/strings.xml and values-zh-rTW/strings.xml, and the three files are kept
+      key-for-key identical: the spec requires every screen, label, button and settings
+      description in both languages. app_name is deliberately not translatable so the
+      launcher label stays stable.
+    -->
+    <string name="app_name" translatable="false">Meedow Speak</string>
+
+    <!-- Main screen -->
+    <string name="title_main">Meedow Speak</string>
+    <string name="action_settings">Settings</string>
+    <string name="main_subtitle">Select a text field to show the microphone.</string>
+    <string name="history_title">History</string>
+    <string name="history_empty">No transcripts yet.</string>
+
+    <!-- Setup status cards on the main screen -->
+    <string name="diag_title">Setup status</string>
+    <string name="diag_state_ok">Ready</string>
+    <string name="diag_state_missing">Needs attention</string>
+    <string name="diag_action_fix">Fix</string>
+    <string name="diag_open_setup">Open setup</string>
+    <string name="diag_mic">Microphone</string>
+    <string name="diag_overlay">Display over other apps</string>
+    <string name="diag_accessibility">Dictation access</string>
+    <string name="diag_battery">Battery: Unrestricted</string>
+    <string name="diag_voiceprint">Voiceprint</string>
+
+    <!-- States -->
+    <string name="status_idle">Starting…</string>
+    <string name="status_downloading">Downloading speech models from HuggingFace… %1$d%%</string>
+    <string name="status_loading">Loading the speech model…</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_recording">Listening…</string>
+    <string name="status_continuous_listening">Continuous listening…</string>
+    <string name="status_continuous_paused">Continuous listening paused. Tap bubble to resume.</string>
+    <string name="status_enrolling">Saving your voiceprint…</string>
+    <string name="status_failed">The speech model could not be loaded.</string>
+    <string name="status_enrolled">Voiceprint enrolled</string>
+    <string name="status_not_enrolled">No voiceprint yet.</string>
+
+    <!-- History detail -->
+    <string name="detail_title">Transcript</string>
+    <string name="view_clean">Polished</string>
+    <string name="view_raw">Raw</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="copied">Copied</string>
+    <string name="confirm_delete_title">Delete this transcript?</string>
+    <string name="confirm_delete_message">This removes it from this phone. It cannot be undone.</string>
+    <string name="share_chooser">Share transcript</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_recognition">Recognition</string>
+    <string name="settings_language">Dictation language</string>
+    <string name="settings_language_auto">English + Mandarin (Auto)</string>
+    <string name="settings_language_en">English only</string>
+    <string name="settings_language_zh">Mandarin only · 繁 / 簡</string>
+    <string name="settings_language_desc">Restricted exclusively to English and Mandarin for faster, more accurate recognition. Selecting a single language skips detection completely.</string>
+    <string name="settings_continuous_listening">Continuous listening</string>
+    <string name="settings_continuous_listening_desc">Keep speech recognition active automatically while typing and insert each spoken phrase without pressing start or stop repeatedly. Tap the bubble to pause or resume.</string>
+    <string name="settings_voiceprint_gate">Voiceprint gate</string>
+    <string name="settings_voiceprint_gate_desc">Off by default. When on, only your enrolled voice becomes text.</string>
+    <string name="settings_section_bubble">Bubble appearance</string>
+    <string name="settings_bubble_appearance_desc">Changes apply to the bubble on screen immediately.</string>
+    <string name="settings_bubble_size">Bubble icon size</string>
+    <string name="settings_bubble_size_value">%1$d dp</string>
+    <string name="settings_bubble_alpha">Bubble icon opacity</string>
+    <string name="settings_bubble_alpha_value">%1$d%%</string>
+    <string name="settings_auto_emoji">Auto emoji</string>
+    <string name="settings_auto_emoji_desc">Add fitting emoji to the polished text based on meaning and tone. The raw transcript never gets emoji.</string>
+    <string name="model_label">Model</string>
+    <string name="model_value">Whisper Large-v3-Turbo</string>
+    <string name="provider_label">Running on</string>
+    <string name="provider_last_segment">%1$s · Last decoded segment: %2$d ms</string>
+    <string name="provider_unknown">Not loaded</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_ui_language">App language</string>
+    <string name="settings_ui_system">Follow system</string>
+    <string name="settings_ui_en">English</string>
+    <string name="settings_ui_zh">中文</string>
+    <string name="settings_restart_note">Language changes apply immediately.</string>
+    <string name="settings_setup">Setup</string>
+    <string name="settings_setup_desc">Dictation access and setup</string>
+    <string name="settings_lexicon">Custom lexicon</string>
+    <string name="settings_lexicon_desc">Your own words and phrases, kept exactly as you store them.</string>
+    <string name="settings_voiceprint">Voiceprint</string>
+    <string name="settings_voiceprint_desc">Record or re-record your voiceprint here. Turn the gate on in Settings to require it.</string>
+    <string name="settings_licenses">Licenses</string>
+    <string name="settings_licenses_desc">Open-source licenses for everything bundled in this app.</string>
+
+    <!-- Custom lexicon -->
+    <string name="lexicon_title">Custom lexicon</string>
+    <string name="lexicon_add">Add a word or phrase</string>
+    <string name="lexicon_hint">e.g. 星河科技</string>
+    <string name="lexicon_empty">No entries yet. Add the words you use your own way.</string>
+    <string name="lexicon_saved">Saved</string>
+    <string name="lexicon_duplicate">That entry is already in the lexicon.</string>
+    <string name="lexicon_full">The lexicon is full.</string>
+    <string name="lexicon_blank">Enter something first.</string>
+    <string name="lexicon_edit_title">Edit entry</string>
+    <string name="lexicon_delete_title">Remove this entry?</string>
+
+    <!-- Voiceprint enrollment -->
+    <string name="enrollment_title">Voiceprint</string>
+    <string name="enrollment_desc">Enrollment is optional. Read the sentence shown for each of the three samples in your normal speaking voice. Everything stays on this phone.</string>
+    <string name="enrollment_record">Record sample %1$d</string>
+    <string name="enrollment_recording">Recording sample %1$d… speak now.</string>
+    <string name="enrollment_save">Save voiceprint</string>
+    <string name="enrollment_sample_ok">Sample %1$d recorded (%2$d s)</string>
+    <string name="enrollment_need_three">Record all three samples first.</string>
+    <string name="enrollment_done">Voiceprint saved.</string>
+
+    <!-- Privacy disclosure and permissions -->
+    <string name="disclosure_title">Before you start</string>
+    <string name="disclosure_body">Speech is processed on this phone. The microphone runs during dictation. Live text appears in the focused field. The overlay shows controls and status. Accessibility identifies the focused field and reads that field during live and fallback insertion to verify the draft and preserve existing text. The proofreading model downloads on an unmetered network and processes only your dictation locally. Continuous listening starts when an eligible field and keyboard are active. History can be disabled. Keep exported files private. Model downloads use the internet and are verified. Audio and transcripts are never automatically uploaded.</string>
+    <string name="disclosure_accept">I understand</string>
+    <string name="permission_mic_title">Microphone</string>
+    <string name="permission_mic_message">Meedow Speak needs the microphone to hear you. It is used only while you dictate, and the audio never leaves this phone.</string>
+    <string name="permission_overlay_title">Floating bubble</string>
+    <string name="permission_overlay_message">To show the bubble over other apps, Android needs you to allow \"Display over other apps\" for Meedow Speak. The bubble only draws its own button and never reads what is on your screen.</string>
+    <string name="action_grant">Allow</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="permission_denied_mic">Microphone access was declined. You can allow it in system settings.</string>
+    <!-- The bubble cannot open the app to ask, so it has to say where to go. -->
+    <string name="permission_denied_mic_bubble">Microphone access is off, so the bubble cannot record. Open Meedow Speak from your app list and allow the microphone.</string>
+
+    <!-- Dictation access (AccessibilityService) -->
+    <string name="accessibility_service_label">Meedow Speak dictation</string>
+    <string name="accessibility_summary">Puts the words you dictate at the cursor of the field you are typing in.</string>
+    <string name="accessibility_description">Meedow shows the microphone when the keyboard and text editor are active. It reads the focused field to insert live drafts and protect existing text. Only dictated text goes to the on-device proofreader.</string>
+    <string name="accessibility_disclosure_title">Dictation access</string>
+    <string name="accessibility_disclosure_body">Speech is processed on this phone. The microphone runs during dictation. Live text appears in the focused field. The overlay shows controls and status. Accessibility identifies the focused field and reads that field during live and fallback insertion to verify the draft and preserve existing text. The proofreading model downloads on an unmetered network and processes only your dictation locally. Continuous listening starts when an eligible field and keyboard are active. History can be disabled. Keep exported files private. Enable Meedow Speak under Settings → Accessibility → Installed apps.</string>
+    <string name="accessibility_disclosure_agree">Agree</string>
+
+    <!-- Failures -->
+    <string name="error_engine_load">The speech model could not be loaded.</string>
+    <string name="error_not_enrolled">Record your voiceprint first, in setup.</string>
+    <string name="error_already_active">Already dictating.</string>
+    <string name="error_nothing_to_stop">Nothing is being dictated.</string>
+    <string name="error_mic_unavailable">The microphone is not available right now.</string>
+    <string name="error_mic_unsupported">This device cannot record at 16 kHz mono.</string>
+    <string name="error_enrollment_short">That sample was too short. Speak for at least two seconds.</string>
+    <string name="error_enrollment_failed">The voiceprint could not be saved.</string>
+    <string name="error_audio_overflow">The device could not keep up, so some audio was dropped.</string>
+    <string name="error_not_ready">The speech model is still loading.</string>
+
+    <!-- Notification -->
+    <string name="channel_recording">Dictation</string>
+    <string name="notification_recording">Listening — everything stays on this phone</string>
+    <string name="notification_recording_continuous">Continuous listening — everything stays on this phone</string>
+
+
+    <string name="bubble_mic">Dictate</string>
+    <string name="bubble_done">Done</string>
+    <string name="bubble_cancel">Cancel</string>
+    <string name="waveform_description">Live audio level meter</string>
+    <string name="bubble_state_not_enrolled">Voiceprint not set up yet, so the bubble cannot record. Open Meedow Speak from your app list and finish setup.</string>
+    <string name="bubble_state_engine_failed">The speech model could not be loaded, so nothing was recorded. Open Meedow Speak from your app list and try again.</string>
+    <string name="bubble_state_mic_unavailable">The microphone is not available right now, so nothing was recorded. Close anything else that may be using it, then press again.</string>
+    <string name="bubble_state_mic_unsupported">This phone cannot record at 16 kHz mono, so the bubble cannot work here.</string>
+    <string name="bubble_state_not_ready">The speech model is still loading. Press again in a moment.</string>
+    <string name="bubble_state_downloading">Downloading speech models from HuggingFace (%1$d%%). Please wait a moment.</string>
+    <string name="bubble_state_no_field">No text field is focused, so nothing was recorded. Tap into a message box, then press the bubble.</string>
+    <string name="bubble_state_protected">This field is protected, so dictation is off here. Nothing was typed.</string>
+    <string name="bubble_state_target_changed">You moved to a different field, so nothing was typed. Your words are saved in History.</string>
+    <string name="bubble_state_clipboard">Could not type it in. The text is on your clipboard: long-press the field and choose Paste.</string>
+    <string name="bubble_state_failed">Could not type it in. Your words are saved in History.</string>
+    <string name="bubble_state_inserted">Typed into the field.</string>
+    <string name="bubble_state_empty">Nothing was heard, so nothing was typed.</string>
+    <string name="bubble_state_cancelled">Cancelled. Nothing was typed.</string>
+    <string name="bubble_state_audio_overflow">The phone could not keep up, so some audio was dropped.</string>
+    <string name="bubble_state_no_service">Dictation access is off, so the bubble cannot type into other apps. Open Meedow Speak from your app list and turn it on in setup.</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">Set up Meedow Speak</string>
+    <string name="setup_intro">Complete setup once to dictate in supported text fields.</string>
+    <string name="setup_step_mic_title">1. Microphone</string>
+    <string name="setup_step_mic_body">Used only while you dictate. Audio never leaves this phone.</string>
+    <string name="setup_step_overlay_title">2. Display over other apps</string>
+    <string name="setup_step_overlay_body">This is what lets the bubble sit over WhatsApp, Gmail or any other app. Android will not show the bubble without it.</string>
+    <string name="setup_step_accessibility_title">3. Dictation access</string>
+    <string name="setup_step_accessibility_body">Turn on Meedow Speak under Accessibility so your words can be typed at the cursor. Samsung: Settings → Accessibility → Installed apps → Meedow Speak. Turn on the main switch and leave the shortcut off.</string>
+    <string name="setup_accessibility_open">Android Accessibility</string>
+    <string name="setup_accessibility_unavailable">Could not open Android Accessibility. Open Settings → Accessibility on your phone, then choose Meedow Speak under Installed apps or Downloaded apps.</string>
+    <string name="setup_restricted_title">If the switch is greyed out</string>
+    <string name="setup_restricted_body">Android blocks accessibility for apps installed outside Google Play. Open Settings → Apps → Meedow Speak → ⋮ in the top right → Allow restricted settings, then come back to this screen.</string>
+    <string name="setup_step_battery_title">4. Samsung battery</string>
+    <string name="setup_step_battery_body">Samsung stops background apps aggressively, and it can switch dictation access off on its own.\n\n• Settings → Apps → Meedow Speak → Battery → Unrestricted\n• Settings → Battery and device care → Battery → Background usage limits → Never sleeping apps → add Meedow Speak\n• In the same place, turn off Put unused apps to sleep</string>
+    <string name="setup_step_notifications_title">5. Notifications</string>
+    <string name="setup_step_notifications_body">Lets the app show that it is listening while you dictate. Optional.</string>
+    <string name="setup_step_voiceprint_title">6. Voiceprint (optional)</string>
+    <string name="setup_step_voiceprint_body">Optional. Only your voice becomes text when the gate is on. Finish does not require enrollment.</string>
+    <string name="setup_step_test_title">Try it</string>
+    <string name="setup_step_test_body">Select an empty note. Tap the dot to expand it. Hold the microphone to speak and release to insert. Drag it to the bottom target to hide it until the next field.</string>
+    <string name="setup_test_field_hint">Practice field — tap here, then press the bubble.</string>
+    <string name="setup_not_ready">Finish the steps marked in red. The bubble stays off until they are done.</string>
+    <string name="setup_action_open">Open</string>
+    <string name="setup_action_skip">Skip</string>
+    <string name="setup_action_finish">Finish</string>
+    <string name="setup_state_optional">Optional</string>
+    <string name="setup_state_done">Done</string>
+    <string name="setup_state_todo">Not yet</string>
+    <string name="setup_all_done">Everything is set up. The bubble is ready.</string>
+    <string name="bubble_state_dispatched">Dictation sent to the editor.</string>
+    <string name="bubble_state_unconfirmed">Check the editor before trying again. Android could not confirm insertion.</string>
+    <string name="backend_auto">Automatic (prefer Hexagon NPU)</string>
+    <string name="backend_performance">NPU performance (more heat and battery use)</string>
+    <string name="backend_cpu">CPU only</string>
+    <string name="quiet_input">Normal speech and whispers are detected together.</string>
+    <string name="hide_once">Hide until the next field</string>
+    <string name="expand_mic">Expand microphone</string>
+    <string name="cn_mode">Simplified Chinese</string>
+    <string name="tw_mode">Traditional Chinese · Taiwan</string>
+    <string name="recover_text">Check the field · Review in Meedow within 60 seconds</string>
+    <string name="tools24">Dictation tools</string>
+    <string name="search24">Search raw and edited text</string>
+    <string name="edit24">Edit</string>
+    <string name="rules24">Corrections and snippets · one per line</string>
+    <string name="private24">Private · no new history</string>
+    <string name="literal24">Literal · skip formatting and corrections</string>
+    <string name="case24">Keep original case</string>
+    <string name="punct24">Keep original punctuation</string>
+    <string name="smart24">Format email, units and “new paragraph”</string>
+    <string name="save24">Save</string>
+    <string name="export24">Export preferences and vocabulary · plain text</string>
+    <string name="import24">Import preferences and vocabulary</string>
+    <string name="merge24">Replace formatting settings and rules, merge words? Existing words are kept.</string>
+    <string name="failed24">Unable to complete. Check the input, storage and microphone.</string>
+    <string name="review24">Review last draft · may already be inserted</string>
+    <string name="forget24">Discard</string>
+    <string name="read24">Live reading</string>
+    <string name="file24">Transcribe local audio · experimental speaker labels</string>
+    <string name="text24">Export displayed text</string>
+    <string name="summary24">Key excerpts</string>
+    <string name="ime24">Enable voice keyboard in Android</string>
+    <string name="listen24">Dictate</string>
+    <string name="stop24">Stop</string>
+    <string name="paused24">Paused</string>
+    <string name="diag24">Last decode / first draft · input device type · thermal status</string>
+    <string name="undo24">Undo</string>
+    <string name="replace24">Replace selection?</string>
+    <string name="review_status">Check field</string>
+    <string name="saved24">Saved</string>
+    <string name="other24">Switch keyboard</string>
+    <string name="retry24">Keep last short phrase in memory for 60s · manual only, private mode and voiceprint excluded</string>
+    <string name="again24">Re-decode last phrase</string>
+    <string name="go_back">Back</string>
+    <string name="speech25">Dictation</string>
+    <string name="script25">Chinese script</string>
+    <string name="continuous25">Start when the keyboard opens. Tap the mic to pause.</string>
+    <string name="bubble25">Floating microphone</string>
+    <string name="bubble_hint25">Appears with the keyboard in a text field. After 5 idle seconds, tap the dot to expand.</string>
+    <string name="size25">Size</string>
+    <string name="opacity25">Opacity</string>
+    <string name="text25">Text and vocabulary</string>
+    <string name="private_section25">Privacy and recovery</string>
+    <string name="engine25">Speech engine</string>
+    <string name="app25">App and access</string>
+    <string name="retry25">Keep the last phrase for retry</string>
+    <string name="retry_hint25">Manual dictation only. Audio stays in memory for 60 seconds. Private mode and voice verification disable retry.</string>
+    <string name="rules25">Corrections and snippets</string>
+    <string name="rule_hint25">One pair per line. Use => between the spoken phrase and the text to insert.</string>
+    <string name="rule_example25">meadow speak => Meedow Speak</string>
+    <string name="voice25">Verify my voice</string>
+    <string name="enroll25">Record voiceprint</string>
+    <string name="backup25">Export settings and vocabulary</string>
+    <string name="restore25">Import settings and vocabulary</string>
+    <string name="backup_hint25">Plain JSON files exclude history, audio and voiceprints.</string>
+    <string name="cpu25">This device uses the CPU. Hexagon acceleration requires a compatible Snapdragon chip.</string>
+    <string name="teach25">Add correction</string>
+    <string name="access25">Permissions and setup</string>
+    <string name="format25">Smart formatting</string>
+    <string name="format_hint25">Format email and units. Say “new paragraph” for a line break.</string>
+    <string name="literal25">Literal dictation</string>
+    <string name="literal_hint25">Use the original transcript without formatting, emoji or corrections.</string>
+    <string name="privacy25">Private mode</string>
+    <string name="privacy_hint25">Skip new history entries. Existing transcripts stay on this phone.</string>
+    <string name="language25">Mandarin only</string>
+    <string name="show_tools25">Live reading and audio files</string>
+    <string name="dictation_settings25">Dictation settings</string>
+    <string name="voice_keyboard25">Voice keyboard setup</string>
+    <string name="find25">Find a setting</string>
+    <string name="no_results25">No matching settings</string>
+    <string name="cleanup_title">On-device AI proofreading</string>
+    <string name="cleanup_ready">Qwen2.5 ready. Checks for fillers, misstatements and typos after dictation.</string>
+    <string name="cleanup_off">Use speech recognition and basic cleanup only.</string>
+    <string name="cleanup_error">Model unavailable. Basic cleanup remains active.</string>
+    <string name="cleanup_again">Retry model download</string>
+    <string name="cleanup_loading">Qwen2.5 · 1.12 GB · %1$d%%. Downloads on an unmetered network.</string>
+    <string name="errors26">Error log · last 30 events</string>
+    <string name="clear26">Clear</string>
+    <string name="email26">Email</string>
+    <string name="nomail26">No email app available</string>
+    <string name="summary26">AI summary · review before use</string>
+    <string name="wait26">Summarizing…</string>
+    <string name="unavailable26">Try up to 500 characters with AI proofreading ready and dictation idle.</string>
+
+    <!-- 0.2.7: Settings UX, Themes & Categories -->
+    <string name="filter_all">All</string>
+    <string name="filter_pinned">Pinned</string>
+    <string name="cat_text_ai">Text &amp; AI</string>
+    <string name="cat_system">System</string>
+    <string name="cat_privacy">Privacy</string>
+    <string name="cat_app">App</string>
+    <string name="clear_search">Clear search</string>
+    <string name="search_match_count">%1$d matching settings</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_reset">Reset</string>
+    <string name="pill_loading">Loading…</string>
+    <string name="pill_perms_ok">Access ready</string>
+    <string name="pill_perms_fix">Fix access →</string>
+    <string name="ai_pill_ready">AI ready</string>
+    <string name="ai_pill_off">AI off</string>
+    <string name="ai_pill_error">AI error</string>
+    <string name="seg_auto">Auto</string>
+    <string name="seg_en">EN</string>
+    <string name="seg_zh">中文</string>
+    <string name="seg_tw">繁體</string>
+    <string name="seg_cn">简体</string>
+    <string name="seg_perf">NPU Max</string>
+    <string name="seg_cpu">CPU</string>
+    <string name="pref_theme_title">Appearance</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="pref_haptics_title">Haptic feedback</string>
+    <string name="pref_haptics_desc">Subtle vibration when dictation starts and stops.</string>
+    <string name="pref_sound_title">Sound cues</string>
+    <string name="pref_sound_desc">Play a soft chime when starting and stopping.</string>
+    <string name="pref_idle_title">Auto-shrink delay</string>
+    <string name="pref_idle_desc">Collapse the idle bubble to a compact dot.</string>
+    <string name="idle_never">Never</string>
+    <string name="idle_seconds_fmt">%1$d s</string>
+    <string name="bubble_reset_done">Floating microphone reset to defaults</string>
+    <string name="literal_paused_banner">Literal mode is on — AI proofreading, writing style, formatting, case, punctuation, and auto emoji are paused.</string>
+    <string name="pref_style_title">AI writing style</string>
+    <string name="pref_style_desc">How on-device Qwen2.5 refines finished dictation.</string>
+    <string name="style_natural">Natural</string>
+    <string name="style_natural_desc">Natural — proofread fillers, stutters, and typos faithfully</string>
+    <string name="style_concise">Concise</string>
+    <string name="style_concise_desc">Concise — tighten wording while keeping all facts</string>
+    <string name="style_professional">Professional</string>
+    <string name="style_professional_desc">Professional — clear, polished tone for email &amp; docs</string>
+    <string name="style_casual">Casual</string>
+    <string name="style_casual_desc">Casual — warm, relaxed tone for messages</string>
+    <string name="style_bullets">Bullets</string>
+    <string name="style_bullets_desc">Bullets — organize spoken points into a short list</string>
+    <string name="lexicon_count_fmt">%1$d custom words saved</string>
+    <string name="rules_count_fmt">%1$d replacement rules active</string>
+    <string name="rules_add_example">Insert example</string>
+    <string name="pref_tile_title">Add Quick Settings tile</string>
+    <string name="pref_tile_desc">Start offline dictation from the notification shade.</string>
+    <string name="tile_dictate">Dictate</string>
+    <string name="tile_added">Tile added to Quick Settings</string>
+    <string name="tile_already_added">Tile is already in Quick Settings</string>
+    <string name="tile_add_manual">Swipe down twice, tap Edit, and drag Dictate into Quick Settings.</string>
+    <string name="tile_needs_mic">Allow mic</string>
+    <string name="tile_lang_auto">EN+中</string>
+    <string name="tile_lang_en">EN</string>
+    <string name="tile_lang_tw">繁體</string>
+    <string name="tile_lang_cn">简体</string>
+    <string name="pref_autocopy_title">Auto-copy quick dictation</string>
+    <string name="pref_autocopy_desc">Copy finished Quick Dictate text to the clipboard automatically.</string>
+    <string name="pref_process_text_title">Text selection menu · Meedow AI</string>
+    <string name="pref_process_text_desc">Select text in any app and choose “Meedow AI” to proofread, rewrite, summarize, or translate offline.</string>
+    <string name="pref_share_audio_title">Share audio to transcribe</string>
+    <string name="pref_share_audio_desc">Share a voice note or audio file to Meedow Speak from any app.</string>
+    <string name="pref_tools_desc">Live high-contrast reader and local audio transcription.</string>
+    <string name="pref_retention_title">Auto-delete history</string>
+    <string name="pref_retention_desc">Automatically prune old unpinned transcripts on launch.</string>
+    <string name="retention_never">Keep forever</string>
+    <string name="retention_days_fmt">%1$d days</string>
+    <string name="pref_export_history_title">Export history (Markdown)</string>
+    <string name="pref_export_history_desc">Save all transcripts locally as a readable .md file.</string>
+    <string name="pref_clear_history_title">Clear unpinned history</string>
+    <string name="pref_clear_history_desc">Remove old entries while keeping pinned transcripts safe.</string>
+    <string name="history_pin">Pin</string>
+    <string name="history_unpin">Unpin</string>
+    <string name="history_pinned">Pinned</string>
+    <string name="history_unpinned">Unpinned</string>
+    <string name="history_nothing_clear">No unpinned transcripts to delete</string>
+    <string name="history_clear_confirm">Delete %1$d unpinned transcripts? %2$d pinned items stay safe.</string>
+    <string name="history_cleared_fmt">Deleted %1$d transcripts</string>
+    <string name="pref_diag_title">Diagnostics &amp; telemetry</string>
+    <string name="errors_count_fmt">%1$d local events recorded</string>
+    <string name="version_footer">Meedow Speak %1$s · Build %2$d</string>
+    <string name="stats_title">Local dictation stats</string>
+    <string name="stats_compact">%1$d dictations · %2$d words · ~%3$d min saved</string>
+    <string name="stats_detail_fmt">Dictations: %1$d\nSpoken units: %2$d\nEstimated time saved: ~%3$d min\n\nCounts stay on this phone and skip Private mode.</string>
+
+    <!-- 0.2.7: Quick Capture, Shortcuts, ProcessText, AI Menu, Keyboard & Tools -->
+    <string name="qc_title">Quick Dictate</string>
+    <string name="qc_again">Dictate again</string>
+    <string name="qc_ai_short">AI</string>
+    <string name="qc_copied_ready">Copied to clipboard</string>
+    <string name="shortcut_dictate_short">Dictate</string>
+    <string name="shortcut_dictate_long">Start Quick Dictate</string>
+    <string name="shortcut_copy_short">Copy last</string>
+    <string name="shortcut_copy_long">Copy latest transcript</string>
+    <string name="shortcut_file_short">Audio file</string>
+    <string name="shortcut_file_long">Transcribe audio file</string>
+    <string name="shortcut_copied_last">Copied latest transcript</string>
+    <string name="process_text_label">Meedow AI</string>
+    <string name="pt_pick_action">Choose an offline AI action above. Review before replacing.</string>
+    <string name="pt_invalid_input">Select 1–500 characters of plain text to transform offline.</string>
+    <string name="pt_replace">Replace</string>
+    <string name="ai_menu_short">On-device AI</string>
+    <string name="ai_menu_title">On-device AI · review before use</string>
+    <string name="ai_working">Working…</string>
+    <string name="ai_done">Updated — review before sending</string>
+    <string name="ai_save_polished">Save as polished</string>
+    <string name="ai_action_proofread">Proofread</string>
+    <string name="ai_action_concise">Concise</string>
+    <string name="ai_action_professional">Professional</string>
+    <string name="ai_action_casual">Casual</string>
+    <string name="ai_action_bullets">Bullets</string>
+    <string name="ai_action_summarize">Summarize</string>
+    <string name="ai_action_actions">Action items</string>
+    <string name="ai_action_translate">Translate EN↔中</string>
+    <string name="detail_meta_format">%1$d words · %2$d chars</string>
+    <string name="kb_hint">Tap Dictate to speak offline…</string>
+    <string name="kb_backspace">Delete character</string>
+    <string name="kb_newline">New line</string>
+    <string name="tools_pick_audio">Pick audio</string>
+    <string name="tools_transcribing">Transcribing audio locally…</string>
+    <string name="tools_display_label">High-contrast reader</string>
+    <string name="tools_font_size">Reader font size</string>
+    <string name="tools_save_history">Save to history</string>
+    <string name="tools_private_blocked">Private mode is on — turn it off to save to history.</string>
+
+    <!-- 0.2.8: TEN-VAD, Neural Denoiser, Audio Routing, Per-App Style, Meeting Export, RecognitionService -->
+    <string name="tools_transcribing_pct">Transcribing locally… %1$d%%</string>
+    <string name="export_picker_title">Export transcript as</string>
+    <string name="export_fmt_txt">Plain text (.txt)</string>
+    <string name="export_fmt_md">Markdown (.md)</string>
+    <string name="export_fmt_srt">SubRip subtitles (.srt)</string>
+    <string name="export_fmt_vtt">WebVTT subtitles (.vtt)</string>
+    <string name="export_fmt_json">Structured JSON (.json)</string>
+    <string name="pref_vad_title">Voice activity detector</string>
+    <string name="pref_vad_desc">TEN-VAD (332 KB opt-in) cuts pause delay with 16 ms frames.</string>
+    <string name="vad_silero">Silero</string>
+    <string name="vad_ten">TEN-VAD · 16ms</string>
+    <string name="pref_denoiser_title">Neural noise reduction</string>
+    <string name="pref_denoiser_desc">Optional on-device model downloaded on demand. Skipped under heavy heat.</string>
+    <string name="denoiser_off">Off</string>
+    <string name="denoiser_gtcrn">Fast · GTCRN (535 KB)</string>
+    <string name="denoiser_dpdfnet">Deep · DPDFNet (8.8 MB)</string>
+    <string name="pref_mic_title">Preferred microphone</string>
+    <string name="pref_mic_desc">Choose input routing when multiple microphones are connected.</string>
+    <string name="mic_auto">Auto</string>
+    <string name="mic_built_in">Phone</string>
+    <string name="mic_bluetooth">Bluetooth</string>
+    <string name="mic_wired">Wired</string>
+    <string name="pref_ducking_title">Media during dictation</string>
+    <string name="pref_ducking_desc">Lower or pause music and podcasts while recording.</string>
+    <string name="ducking_off">Keep</string>
+    <string name="ducking_duck">Duck</string>
+    <string name="ducking_pause">Pause</string>
+    <string name="pref_app_style_title">Per-app auto style</string>
+    <string name="pref_app_style_desc">Adjust writing style by app package only. Never reads screen content.</string>
+    <string name="pref_app_style_rules_title">Per-app style rules</string>
+    <string name="pref_app_style_rules_hint">One rule per line: package.name =&gt; PROFESSIONAL (NATURAL, CONCISE, PROFESSIONAL, CASUAL, BULLETS).</string>
+    <string name="pref_app_style_rules_example">com.google.android.gm =&gt; PROFESSIONAL</string>
+    <string name="app_style_rules_count_fmt">%1$d custom app rules · curated presets active</string>
+    <string name="lexicon_count_biasing_fmt">%1$d custom words · phonetic biasing active</string>
+    <string name="pref_rec_service_title">System voice input</string>
+    <string name="pref_rec_service_desc">Set Meedow Speak as your offline Android RecognitionService.</string>
+</resources>

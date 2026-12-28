@@ -1,0 +1,210 @@
+#!/bin/sh
+# Builds the SM8650 variant on Linux or macOS using external Android/QAIRT tools.
+set -eu
+
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cache=${MEEDOW_CACHE:-$HOME/.cache/meedow-speak}
+sdk=${ANDROID_HOME:-$cache/sdk}
+ndk=${ANDROID_NDK:-$sdk/ndk/28.2.13676358}
+cmake_bin="$sdk/cmake/3.22.1/bin"
+scratch="$cache/tmp/qnn"
+download="$cache/downloads"
+bundle="$cache/qnn-turbo-release"
+export TMPDIR="$cache/tmp"
+export PATH="$cmake_bin:$PATH"
+mkdir -p "$scratch" "$download/turbo" "$bundle/assets/qnn-sm8650" "$bundle/assets/licenses"
+test -x "$cmake_bin/cmake" && test -f "$ndk/build/cmake/android.toolchain.cmake"
+"$project/scripts/fetch-models"
+
+fetch() {
+    digest=$1
+    file=$2
+    url=$3
+    if test -f "$file" && printf '%s  %s\n' "$digest" "$file" | shasum -a 256 -cs -; then return; fi
+    temporary=$(mktemp "${file}.XXXXXX")
+    trap 'rm -f "$temporary"' EXIT HUP INT TERM
+    curl -fLsS --retry 3 "$url" -o "$temporary"
+    printf '%s  %s\n' "$digest" "$temporary" | shasum -a 256 -c -
+    mv "$temporary" "$file"
+    trap - EXIT HUP INT TERM
+}
+
+fetch 40e2ded061e16eda9750a49d1dee78ba308d5c37fc544108d8a660611d3b4c8d \
+    "$download/sherpa-onnx-src-2.0.3.tar.gz" \
+    https://codeload.github.com/k2-fsa/sherpa-onnx/tar.gz/refs/tags/v2.0.3
+fetch 01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d \
+    "$download/ort-android-1.28.2.zip" \
+    https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-android-1.28.2.zip
+fetch 423ab04883150ab6c18de01f2adf23829fa9e8602a5a6b573473e3516921a3b9 \
+    "$download/qairt-2.40.0.251030.zip" \
+    https://huggingface.co/csukuangfj/qnn-toolkit/resolve/d4ae84ce94aada9a0e553cedbd092e105e4a7ebc/v2.40.0.251030.zip
+fetch b507656e4031d8aa6a7ab0fecf725b941096737ad7440ad7ea288f7c9cc9d743 \
+    "$download/turbo/qnn-runtime-2.50.0.aar" \
+    https://repo.maven.apache.org/maven2/com/qualcomm/qti/qnn-runtime/2.50.0/qnn-runtime-2.50.0.aar
+fetch c75ca8e89a134a979cba8d3e867fc3356232c361f687800f0d41ce666031ce07 \
+    "$download/turbo/qualcomm-sm8650-context.zip" \
+    https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/whisper_large_v3_turbo_quantized/releases/v0.68.0/whisper_large_v3_turbo_quantized-qnn_context_binary-w8a16-qualcomm_snapdragon_8gen3.zip
+
+src="$scratch/sherpa-onnx-2.0.3"
+export QNN_SDK_ROOT="$scratch/toolkit/qairt/2.40.0.251030"
+export SHERPA_ONNXRUNTIME_LIB_DIR="$scratch/ort/jni/arm64-v8a"
+export SHERPA_ONNXRUNTIME_INCLUDE_DIR="$scratch/ort/headers"
+if ! test -f "$src/CMakeLists.txt"; then tar -xf "$download/sherpa-onnx-src-2.0.3.tar.gz" -C "$scratch"; fi
+if ! test -f "$SHERPA_ONNXRUNTIME_LIB_DIR/libonnxruntime.so"; then
+    unzip -q -o "$download/ort-android-1.28.2.zip" -d "$scratch/ort"
+fi
+if ! test -f "$QNN_SDK_ROOT/include/QNN/QnnInterface.h"; then
+    unzip -q -o "$download/qairt-2.40.0.251030.zip" '*include/*' '*lib/aarch64-android/*' \
+        '*lib/hexagon-v75/*' '*LICENSE.pdf' -d "$scratch/toolkit"
+fi
+
+# The upstream Java bindings already translate C++ exceptions. Change fatal
+# QNN failures to exceptions and propagate SDK graph failures to the fallback.
+python3 - "$src" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1]) / 'sherpa-onnx/csrc/qnn/offline-whisper-model-qnn.cc'
+source = path.read_text()
+if '#include <stdexcept>' not in source:
+    source = source.replace('#include <', '#include <stdexcept>\n#include <', 1)
+source = source.replace('SHERPA_ONNX_EXIT(-1);',
+                        'throw std::runtime_error("Whisper QNN initialization or inference failed");')
+for model in ('encoder', 'decoder'):
+    line = f'    {model}_model_->Run();'
+    replacement = (f'    if (!{model}_model_->Run()) {{\n'
+                   f'      throw std::runtime_error("Whisper QNN {model} execution failed");\n'
+                   '    }')
+    if line in source:
+        source = source.replace(line, replacement, 1)
+    elif replacement not in source:
+        raise SystemExit(f'Unexpected upstream Whisper QNN {model} code')
+if source != path.read_text():
+    path.write_text(source)
+
+# SDK errors used to exit the app before JNI could fall back to CPU.
+qnn = path.parent
+macros = qnn / 'macros.h'
+source = macros.read_text()
+if '#include <stdexcept>' not in source:
+    source = source.replace('#include "sherpa-onnx/csrc/macros.h"',
+                            '#include <stdexcept>\n\n#include "sherpa-onnx/csrc/macros.h"')
+    source = source.replace('SHERPA_ONNX_EXIT(-1);',
+                            'throw std::runtime_error("QNN SDK call failed");')
+    macros.write_text(source)
+
+backend = qnn / 'qnn-backend.cc'
+source = backend.read_text()
+if 'void Release() noexcept' not in source:
+    old = """    InitLog();
+    InitBackend();
+    InitDevice();
+
+    if (opts_.htp_perf_mode) {
+      InitHtpPerfMode();
+    }
+
+    is_initialized_ = true;
+  }
+
+  ~Impl() {"""
+    new = """    try {
+      InitLog();
+      InitBackend();
+      InitDevice();
+
+      if (opts_.htp_perf_mode) {
+        InitHtpPerfMode();
+      }
+
+      is_initialized_ = true;
+    } catch (...) {
+      Release();
+      throw;
+    }
+  }
+
+  ~Impl() { Release(); }
+
+ private:
+  void Release() noexcept {"""
+    if old not in source:
+        raise SystemExit('Unexpected upstream QNN backend constructor')
+    source = source.replace(old, new, 1)
+    for function in ('contextFree', 'deviceFree', 'backendFree', 'logFree'):
+        line = f'SHERPA_ONNX_QNN_CHECK(ret, "Failed to call {function}");'
+        replacement = (f'if (ret != QNN_SUCCESS) {{\n'
+                       f'        SHERPA_ONNX_LOGE("{function} failed: %d", static_cast<int>(ret));\n'
+                       '      }')
+        if line not in source:
+            raise SystemExit(f'Unexpected upstream QNN cleanup for {function}')
+        source = source.replace(line, replacement, 1)
+    source = source.replace('  void InitContext() {', ' public:\n  void InitContext() {', 1)
+    backend.write_text(source)
+
+# Match the exception type that the Java engine catches for CPU fallback.
+recognizer = qnn.parent.parent / 'jni/offline-recognizer.cc'
+source = recognizer.read_text()
+old = """  try {
+    model = new sherpa_onnx::OfflineRecognizer(config);
+  } catch (const std::exception &e) {
+    RethrowCxxExceptionAsJava(env, e, "Failed to create OfflineRecognizer");
+    return 0;
+  }"""
+new = """  SafeJNI(env, "Failed to create OfflineRecognizer", [&] {
+    model = new sherpa_onnx::OfflineRecognizer(config);
+  });"""
+if old in source:
+    recognizer.write_text(source.replace(old, new, 1))
+elif new not in source:
+    raise SystemExit('Unexpected upstream OfflineRecognizer JNI constructor')
+PY
+
+python3 "$project/scripts/patch-qnn-turbo.py" "$src"
+
+cmake -S "$src" -B "$scratch/android" -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+    -DCMAKE_BUILD_TYPE=Release -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 \
+    -DBUILD_SHARED_LIBS=ON -DSHERPA_ONNX_ENABLE_QNN=ON -DSHERPA_ONNX_ENABLE_JNI=ON \
+    -DSHERPA_ONNX_ENABLE_TTS=OFF -DSHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF \
+    -DSHERPA_ONNX_ENABLE_BINARY=OFF -DSHERPA_ONNX_ENABLE_C_API=OFF \
+    -DSHERPA_ONNX_ENABLE_TESTS=OFF -DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF -DSHERPA_ONNX_ENABLE_CHECK=OFF
+cmake --build "$scratch/android" --target sherpa-onnx-jni --parallel 3
+
+strip=$(find "$ndk/toolchains/llvm/prebuilt" -name llvm-strip | head -n 1)
+test -x "$strip"
+"$strip" --strip-unneeded "$scratch/android/lib/libsherpa-onnx-jni.so" -o "$scratch/libsherpa-onnx-jni.so"
+python3 - "$scratch" "$download" "$bundle" "$cache/models" <<'PY'
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+import shutil
+import sys
+
+scratch, download, bundle, models = map(Path, sys.argv[1:])
+prefix = 'jni/arm64-v8a/'
+assets = bundle / 'assets/qnn-sm8650'
+licenses = bundle / 'assets/licenses'
+temp = bundle / 'sherpa-qnn.tmp'
+with (
+    ZipFile(download / 'sherpa-onnx-2.0.3.aar') as original,
+    ZipFile(download / 'turbo/qnn-runtime-2.50.0.aar') as runtime,
+    ZipFile(temp, 'w', ZIP_DEFLATED) as aar
+):
+    for name in original.namelist():
+        if not name.startswith('jni/') and not name.endswith('/'):
+            aar.writestr(name, original.read(name))
+    aar.write(scratch / 'libsherpa-onnx-jni.so', prefix + 'libsherpa-onnx-jni.so')
+    aar.write(scratch / 'ort' / prefix / 'libonnxruntime.so', prefix + 'libonnxruntime.so')
+    for name in ('libQnnHtp.so', 'libQnnSystem.so', 'libQnnHtpV75Stub.so'):
+        aar.writestr(prefix + name, runtime.read(prefix + name))
+    (assets / 'libQnnHtpV75Skel.so').write_bytes(runtime.read(prefix + 'libQnnHtpV75Skel.so'))
+    (licenses / 'Qualcomm-QAIRT.pdf').write_bytes(runtime.read('LICENSE.pdf'))
+    (licenses / 'Qualcomm-QNN-Notices.txt').write_bytes(runtime.read('NOTICE.txt'))
+with ZipFile(download / 'turbo/qualcomm-sm8650-context.zip') as archive:
+    for name in ('encoder.bin', 'decoder.bin'):
+        member, = (entry for entry in archive.namelist() if entry.endswith('/' + name))
+        with archive.open(member) as source, (assets / name).open('wb') as target:
+            shutil.copyfileobj(source, target, 1024 * 1024)
+shutil.copyfile(models / 'turbo-tokens.txt', assets / 'tokens.txt')
+temp.replace(bundle / 'sherpa-qnn.aar')
+PY

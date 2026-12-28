@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="MeedowTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:colorPrimary">@color/meedow_primary</item>
+        <item name="android:colorAccent">@color/meedow_accent</item>
+        <item name="android:windowBackground">@color/meedow_background</item>
+        <item name="android:textColorPrimary">@color/meedow_text</item>
+        <item name="android:textColorSecondary">@color/meedow_text_muted</item>
+        <item name="android:statusBarColor">@color/meedow_background</item>
+        <item name="android:navigationBarColor">@color/meedow_background</item>
+    </style>
+
+    <style name="MeedowTheme.Sheet" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:colorPrimary">@color/meedow_primary</item>
+        <item name="android:colorAccent">@color/meedow_accent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:textColorPrimary">@color/meedow_text</item>
+        <item name="android:textColorSecondary">@color/meedow_text_muted</item>
+    </style>
+</resources>

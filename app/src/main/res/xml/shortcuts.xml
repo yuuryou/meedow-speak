@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_dictate"
+        android:enabled="true"
+        android:icon="@drawable/ic_mic"
+        android:shortcutShortLabel="@string/shortcut_dictate_short"
+        android:shortcutLongLabel="@string/shortcut_dictate_long">
+        <intent
+            android:action="app.meedow.stt.action.QUICK_DICTATE"
+            android:targetPackage="app.meedow.speak"
+            android:targetClass="app.meedow.stt.ui.QuickCaptureActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="copy_last"
+        android:enabled="true"
+        android:icon="@drawable/ic_check"
+        android:shortcutShortLabel="@string/shortcut_copy_short"
+        android:shortcutLongLabel="@string/shortcut_copy_long">
+        <intent
+            android:action="app.meedow.stt.action.COPY_LAST"
+            android:targetPackage="app.meedow.speak"
+            android:targetClass="app.meedow.stt.ui.ShortcutActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="transcribe_file"
+        android:enabled="true"
+        android:icon="@drawable/ic_ai_spark"
+        android:shortcutShortLabel="@string/shortcut_file_short"
+        android:shortcutLongLabel="@string/shortcut_file_long">
+        <intent
+            android:action="app.meedow.stt.action.TRANSCRIBE_FILE"
+            android:targetPackage="app.meedow.speak"
+            android:targetClass="app.meedow.stt.ui.ToolsActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="open_settings"
+        android:enabled="true"
+        android:icon="@drawable/ic_settings"
+        android:shortcutShortLabel="@string/action_settings"
+        android:shortcutLongLabel="@string/dictation_settings25">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.meedow.speak"
+            android:targetClass="app.meedow.stt.ui.SettingsActivity" />
+    </shortcut>
+</shortcuts>
