@@ -1,34 +1,73 @@
-# Meedow Speak
+<div align="center">
+  <img src="icon/meedow-speak-icon.png" width="120" alt="Meedow Speak icon">
 
-On-device English and Mandarin dictation for Android. Install the single signed arm64 APK from Releases. Verify its SHA-256 against the matching record in `builds/`.
+  # Meedow Speak
 
-Enable microphone, overlay and accessibility access in Setup. Focus an eligible text field and hold the floating microphone to dictate. Release to finish. Tap the dot to expand after five idle seconds. Drag down to dismiss for this visit. Protected fields are excluded.
+  **Speak naturally. Keep your words on your phone.**
 
-Normal and whispered speech share one engine. Live drafts appear in compatible editors. A 1.12 GB proofreading model downloads on an unmetered connection. Check Settings → Text and vocabulary for progress. Review AI edits before sending.
+  Offline English and Mandarin dictation for Android, with a floating microphone and local AI tools.
 
-The Unified Turbo workflow builds the native recognition, audio and proofreading runtimes and runs release tests. Signing material stays outside Git.
+  [Features](#what-it-can-do) · [Getting started](#getting-started) · [How it works](#how-it-works) · [Build](#build-from-source) · [References](REFERENCES.md)
+</div>
 
-Licensed under the [MIT License](LICENSE). See [References](REFERENCES.md) for models, libraries, papers and build tools.
+## What it can do
+
+- **Dictate where you type.** Open a supported text field and use the floating microphone. Live drafts appear in compatible editors, followed by a final, locally proofread result.
+- **Speak at your own volume.** Normal speech and whispers use the same recognition flow. Results depend on the microphone, environment and speaker.
+- **Write in English or Mandarin.** Choose automatic language detection or a single language, and switch between Simplified and Taiwan Traditional Chinese.
+- **Keep useful words close.** Add vocabulary and corrections, review history, and use local AI to proofread, summarize or reshape text.
+- **Work with audio files.** Transcribe recordings, group speakers and export meeting transcripts in several formats.
+- **Fit into Android.** Use the floating microphone, voice keyboard, Quick Settings tile or supported system text and speech actions.
+
+## Getting started
+
+The current source is **0.2.8**. A signed APK has not yet been published in this repository. When one is available, it will appear on the [Releases page](https://github.com/yuuryou/meedow-speak/releases). Install only a signed release from a source you trust.
+
+The app targets Android 9 or newer. Release builds are designed for **arm64** devices. During setup, grant microphone access and enable the overlay and accessibility service if you want to dictate into other apps. The app uses accessibility access to identify the active field and check the text it inserts. Password and other protected fields are excluded.
+
+Open the keyboard in a supported text field, then hold the microphone while speaking and release to finish. After five seconds of inactivity, the microphone shrinks to a dot. Tap it to expand, or drag it down to dismiss it for the current session. Some apps do not expose enough editor information for live insertion.
+
+## How it works
+
+Speech recognition runs on the device using Whisper Large V3 Turbo through sherpa-onnx. The app includes a Qualcomm QNN path for compatible Snapdragon 8 Gen 3 hardware and a CPU fallback. Actual accelerator use, speed and accuracy depend on the phone and model runtime.
+
+A local Qwen2.5 model can proofread dictated text and power optional writing tools. Its approximately **1.12 GB** download starts on an unmetered connection. Basic cleanup remains available while the model is unavailable. Audio and transcripts are processed locally. Model downloads require internet access, and sharing or exporting content is initiated by the user. Review AI edits before sending, especially names, numbers and important details.
+
+Optional voice activity detection and noise reduction models can be downloaded in settings. Device heat can affect which processing runs. See [References](REFERENCES.md) for upstream models, libraries, papers, licenses and pinned sources.
 
 ## Screenshots
 
-Android 15 emulator screenshots from an earlier release show the settings and floating microphone. The current release may differ.
+These Android 15 emulator images show an **earlier version**. The current settings screen and controls may look different.
 
 | Settings | Live dictation | Idle microphone | Keyboard dismissed |
 | --- | --- | --- | --- |
 | ![Dictation settings](docs/screenshots/settings.jpg) | ![Live text in an editor with the expanded microphone](docs/screenshots/expanded.jpg) | ![Microphone shrunk to a dot](docs/screenshots/idle.jpg) | ![Editor after the keyboard and microphone disappear](docs/screenshots/hidden.jpg) |
 
-## Meedow Speak 0.2.8
+## Build from source
 
-One arm64 APK, version code 22. Source is ready and awaiting release signing via GitHub Actions (no unsigned or debug APK is published to Releases).
+The project uses Android SDK 36, Android Gradle Plugin 8.13.2, Gradle 8.13 and Java 21. The unified release workflow also uses Android NDK 28.2.13676358, CMake 3.22.1 and the Rust Android target. Model assets and native runtimes are fetched and verified by the project scripts.
 
-Package ID · `app.meedow.speak` (installs side-by-side alongside legacy `app.meedow.stt` installations)
+```bash
+git clone https://github.com/yuuryou/meedow-speak.git
+cd meedow-speak
+./gradlew testDebugUnitTest
+./gradlew :app:assembleDebug
+```
 
-Release certificate SHA-256 · `ed5155bd1613357706a0dca72715153e60d3e0cd1e9ab87fcfd7e590eb8e2c13`
+These commands require a configured Android SDK and Java environment. See [scripts/fetch-models](scripts/fetch-models) for model inputs and the [Unified Turbo workflow](.github/workflows/turbo.yml) for the complete arm64 release build. Release signing requires a matching private signing key stored outside Git.
 
-- **Native DSP & Qwen2.5 KV-cache performance:** Added an adaptive 4-stage Rust audio conditioner (`quiet_frame_adaptive`: 120 Hz Butterworth HPF, whisper +2.5 dB presence shelf, adaptive minimum-statistics noise floor tracker, soft-knee `tanh` limiter) with automatic fallback to `quiet_frame`. Upgraded `cleanup.cpp` (`llama.cpp b6300`) with a persistent mmap model + `llama_context`, `flash_attn`, dynamic Android thread split, exact LCP KV-cache prefix reuse via `llama_memory_seq_rm`, and `onTrimMemory(TRIM_MEMORY_UI_HIDDEN)` context release.
-- **Opt-in TEN-VAD, neural denoising & Whisper streaming polish:** Added SHA-256-pinned on-demand downloads in `ModelRepository` (using existing `sherpa-onnx 2.0.3` classes, zero new Gradle dependencies): `TEN-VAD` (332 KB, 16 ms frames), `GTCRN` (535 KB), and `DPDFNet` (8.8 MB), defaulting to `Silero` + `Off` and auto-skipping denoising under severe heat (`thermal >= 3`) or `DPDFNet` during previews. Added 80 ms leading/trailing silence padding for `< 1 s` clips, 500 ms preview floor when decoding runs `< 250 ms`, and token-normalized LocalAgreement-2.
-- **Contextual biasing, per-app auto style & audio routing:** Added pure-Java `LexiconMatcher` (English phonetic skeleton + Damerau-Levenshtein + Han window matching) injecting up to 6 `[Terms: ...]` hints in the user payload to preserve system-prompt KV reuse with strict leak guards. Added opt-in `AppStyleResolver` (curated email/chat/notes presets + custom `package => style` rules using only `packageName`, never screen content), preferred microphone routing (`Auto` / `Phone` / `Bluetooth` / `Wired`), and media focus ducking/pausing (`Keep` / `Duck` / `Pause`).
-- **Meeting transcription & Android voice integration:** Upgraded `Meeting` with running L2-normalized centroid speaker clustering, live 0–100% progress + streaming segments, one-tap Action Items, and `.txt` / `.md` / `.srt` / `.vtt` / `.json` SAF export. Added offline `MeedowRecognitionService` (`onCheckRecognitionSupport`, dynamic mic check, no clipboard access) and exported `QuickCaptureActivity` for `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` with sanitized prompts and zero new permissions.
+## Built with
 
-6 Rust unit tests (`quiet.rs`), `scripts/test-turbo.py`, and 145 local JVM tests passed (38 in `:engine`, 107 in `:app`, including EN/zh/zh-TW string and format-specifier parity). Debug APK compilation and `aapt2` badging verified (`package='app.meedow.speak'`, `versionCode='22'`, `versionName='0.2.8'`, `compileSdkVersion='36'`, unchanged 6-permission set). Physical-device checks remain unverified: arm64 `libcleanup.so` KV-cache speed/memory under thermal load, adaptive Rust whisper conditioning on real mics, on-demand `TEN-VAD`/`GTCRN`/`DPDFNet` download and CPU latency, Bluetooth/wired `setPreferredDevice` routing and audio-focus ducking, `MeedowRecognitionService` / `ACTION_RECOGNIZE_SPEECH` integration with third-party apps, per-app auto style switching, and Hexagon QNN runtime.
+| Technology | Role |
+| --- | --- |
+| [Whisper](https://github.com/openai/whisper) and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Speech recognition and Android inference |
+| [ONNX Runtime](https://onnxruntime.ai/) and [Qualcomm AI Hub](https://aihub.qualcomm.com/models/whisper_large_v3_turbo_quantized) | Model execution and the supported Qualcomm acceleration path |
+| [Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) and [llama.cpp](https://github.com/ggml-org/llama.cpp) | Local proofreading and writing tools |
+| [Silero VAD](https://github.com/snakers4/silero-vad), [TEN VAD](https://github.com/TEN-framework/ten-vad) and speech-enhancement models | Speech detection and optional noise reduction |
+| [3D-Speaker](https://github.com/modelscope/3D-Speaker) and [CAM++](https://arxiv.org/abs/2303.00332) | Speaker embeddings for optional speaker features |
+| [Rust](https://www.rust-lang.org/), [Android SDK and NDK](https://developer.android.com/) | Native audio processing and Android integration |
+| [OpenAI Codex](https://openai.com/codex/) and [Google Antigravity](https://antigravity.google/) | Development assistance |
+
+## License
+
+The project is available under the [MIT License](LICENSE). Models and third-party dependencies have their own licenses and notices. See [References](REFERENCES.md) and the app's Licenses screen.
