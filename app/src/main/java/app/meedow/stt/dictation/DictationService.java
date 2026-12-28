@@ -192,60 +192,103 @@ public final class DictationService extends AccessibilityService {
 
     private DictationOutcome updateDraft(DictationTarget target, String text) {
         try {
-            EditorSnapshot snapshot = observe(target,true);
+            EditorSnapshot snapshot = observe(target, true);
             AccessibilityNodeInfo node = snapshot.node;
             DeliveryGuard.Observation live = snapshot.observation;
-            if (!DeliveryGuard.matchesOrigin(target.key,target.inputKey,live) || node == null)
+            if (!DeliveryGuard.matchesOrigin(target.key, target.inputKey, live)) {
                 return DictationOutcome.REFUSED_TARGET_CHANGED;
-            int a = node.getTextSelectionStart(), b = node.getTextSelectionEnd();
-            CharSequence value = node.isShowingHintText() ? "" : node.getText();
-            if (value == null && a == 0 && b == 0 && target.inputKey != null) value = "";
-            if (value == null || value.length() > 32768 || !TextSplice.validRange(value,a,b)
-                    || !node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_SELECTION))
-                return DictationOutcome.REFUSED_AMBIGUOUS;
-            String field = value.toString();
-            boolean connected = target.inputKey != null && AccessibilityInput.connected(this);
-            boolean useRange = connected && !AccessibilityInput.composing(this);
-            if (!useRange && (!node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT)
-                    || value instanceof android.text.Spanned && ((android.text.Spanned)value).getSpans(
-                    0,value.length(),android.text.style.CharacterStyle.class).length > 0))
-                return DictationOutcome.REFUSED_AMBIGUOUS;
-            if (target.draft == null) {
-                DeliveryGuard guard = new DeliveryGuard(target.key,target.inputKey,target.selectionPolicy,
-                        target.selectionStart,target.selectionEnd);
-                if (guard.authorize(live, DeliveryGuard.Write.PRIMARY_COMMIT) != DeliveryGuard.Decision.ALLOW)
+            }
+            boolean connected = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && live.currentInput != null && live.currentInput.isAvailable()
+                    && AccessibilityInput.connected(this);
+            boolean useInputConnection = connected && !AccessibilityInput.composing(this);
+            int a = live.selectionStart;
+            int b = live.selectionEnd;
+            String field = null;
+            boolean readableNode = false;
+            if (node != null) {
+                CharSequence value = node.isShowingHintText() ? "" : node.getText();
+                if (value == null && (a <= 0 && b <= 0)) value = "";
+                if (value != null && value.length() <= 32768) {
+                    if (a < 0 || b < 0) {
+                        if (value.length() == 0) {
+                            a = 0;
+                            b = 0;
+                        }
+                    }
+                    if (TextSplice.validRange(value, a, b)) {
+                        field = value.toString();
+                        readableNode = true;
+                    }
+                }
+            }
+            if (!useInputConnection) {
+                if (node == null || !readableNode
+                        || !node.getActionList().contains(
+                                AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT)) {
                     return DictationOutcome.REFUSED_AMBIGUOUS;
-                target.draft = new InlineDraft(field,a,b);
+                }
+                CharSequence rawVal = node.isShowingHintText() ? "" : node.getText();
+                if (rawVal instanceof android.text.Spanned && ((android.text.Spanned) rawVal)
+                        .getSpans(0, rawVal.length(), android.text.style.CharacterStyle.class).length > 0) {
+                    return DictationOutcome.REFUSED_AMBIGUOUS;
+                }
+            }
+            if (target.draft == null) {
+                DeliveryGuard guard = new DeliveryGuard(target.key, target.inputKey,
+                        target.selectionPolicy, target.selectionStart, target.selectionEnd);
+                DeliveryGuard.Write requiredWrite = useInputConnection
+                        ? DeliveryGuard.Write.PRIMARY_COMMIT : DeliveryGuard.Write.SET_TEXT;
+                if (guard.authorize(live, requiredWrite) != DeliveryGuard.Decision.ALLOW) {
+                    return DictationOutcome.REFUSED_AMBIGUOUS;
+                }
+                target.draft = readableNode
+                        ? new InlineDraft(field, a, b)
+                        : InlineDraft.forInputConnection(Math.min(a, b));
             }
             InlineDraft draft = target.draft;
-            if (!draft.matches(field,a,b)) return DictationOutcome.REFUSED_TARGET_CHANGED;
+            long nowMs = android.os.SystemClock.elapsedRealtime();
+            if (!draft.matchesOrPending(field, a, b, nowMs)) {
+                return DictationOutcome.REFUSED_TARGET_CHANGED;
+            }
             if (text.equals(draft.current())) return DictationOutcome.INSERTED;
-            if (useRange) {
-                if (Math.min(a,b) != draft.start || Math.max(a,b) != draft.end()) {
-                    CharSequence liveText;
-                    if (!select(node,draft.start,draft.end()) || !node.refresh()
-                            || node.getTextSelectionStart() != draft.start || node.getTextSelectionEnd() != draft.end()
-                            || (liveText = node.getText()) == null || !field.contentEquals(liveText)
-                            || !stillFocused(target))
-                        return DictationOutcome.REFUSED_AMBIGUOUS;
-                }
-                CommitStatus status = AccessibilityInput.commit(this,live.currentInput,text);
+            if (useInputConnection) {
+                InlineDraft.Patch patch = draft.patch(text);
+                CommitStatus status = AccessibilityInput.replaceBeforeCursor(
+                        this, live.currentInput, patch.deleteBefore, patch.insert);
                 if (status != CommitStatus.DISPATCHED) return DictationOutcome.UNCONFIRMED;
-                draft.sent(text);
+                draft.sent(text, nowMs);
                 return DictationOutcome.DISPATCHED;
             }
             // Older plain EditText with no input connection. Recheck before a whole-field write.
-            if (!node.refresh() || !stillFocused(target) || node.getText() == null
-                    || !draft.matches(node.getText().toString(),node.getTextSelectionStart(),node.getTextSelectionEnd()))
+            if (!node.refresh() || !stillFocused(target)) {
                 return DictationOutcome.REFUSED_TARGET_CHANGED;
+            }
+            CharSequence latest = node.isShowingHintText() ? "" : node.getText();
+            String latestStr = latest == null ? "" : latest.toString();
+            int latestA = node.getTextSelectionStart();
+            int latestB = node.getTextSelectionEnd();
+            if ((latestA < 0 || latestB < 0) && latestStr.isEmpty()) {
+                latestA = 0;
+                latestB = 0;
+            }
+            if (!draft.matches(latestStr, latestA, latestB)) {
+                return DictationOutcome.REFUSED_TARGET_CHANGED;
+            }
             Bundle args = new Bundle();
-            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,draft.contents(text));
-            if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,args)) return DictationOutcome.FAILED;
-            draft.sent(text);
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                    draft.contents(text));
+            if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                return DictationOutcome.FAILED;
+            }
+            draft.sent(text, nowMs);
             CharSequence refreshed;
             if (node.refresh() && stillFocused(target) && (refreshed = node.getText()) != null
-                    && draft.contents(text).contentEquals(refreshed))
-                select(node,draft.end(),draft.end());
+                    && draft.contents(text).contentEquals(refreshed)
+                    && node.getActionList().contains(
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_SELECTION)) {
+                select(node, draft.end(), draft.end());
+            }
             return DictationOutcome.INSERTED_FALLBACK;
         } catch (RuntimeException unavailable) {
             return DictationOutcome.UNCONFIRMED;
@@ -263,6 +306,7 @@ public final class DictationService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        main.removeCallbacks(midKeyboard);
         main.removeCallbacks(lateKeyboard);
         if (instance == this) instance = null;
         main.removeCallbacks(refreshEditor);
@@ -307,18 +351,26 @@ public final class DictationService extends AccessibilityService {
         });
     }
 
+    private final Runnable midKeyboard = this::refresh;
     private final Runnable lateKeyboard = this::refresh;
     private final BubbleTrigger trigger = new BubbleTrigger();
 
     private void refresh() { refresh(false); }
+
+    private boolean canCommitViaInput(InputSessionKey input) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && input != null && input.isAvailable()
+                && AccessibilityInput.connected(this);
+    }
 
     private void refresh(boolean focusedAgain) {
         if (instance != this) return;
         DeliveryGuard.Observation editor = observe(null, false).observation;
         boolean keyboard = keyboardTop() >= 0;
         FieldGuard.Verdict verdict = editor.focusedVerdict;
+        boolean hasSelection = editor.selectionStart >= 0 && editor.selectionEnd >= 0;
         if (verdict == FieldGuard.Verdict.ELIGIBLE && (editor.focusedKey == null
-                || editor.selectionStart < 0 || editor.selectionEnd < 0)) {
+                || (!hasSelection && !canCommitViaInput(editor.currentInput)))) {
             verdict = FieldGuard.Verdict.NOT_EDITABLE;
         }
         if (keyboard && verdict == FieldGuard.Verdict.NOT_EDITABLE && !environment.keyboardVisible)
@@ -344,6 +396,8 @@ public final class DictationService extends AccessibilityService {
 
     private void checkLateKeyboard() {
         if (!environment.ready()) {
+            main.removeCallbacks(midKeyboard);
+            main.postDelayed(midKeyboard, 450);
             main.removeCallbacks(lateKeyboard);
             main.postDelayed(lateKeyboard, 1200);
         }
@@ -352,7 +406,7 @@ public final class DictationService extends AccessibilityService {
     private void settleKeyboard() {
         // Some IMEs announce the window before its opening or closing animation completes.
         main.removeCallbacks(refreshEditor);
-        main.postDelayed(refreshEditor, 300);
+        main.postDelayed(refreshEditor, 150);
         checkLateKeyboard();
     }
 
@@ -365,9 +419,10 @@ public final class DictationService extends AccessibilityService {
     private DictationTarget capture() {
         EditorSnapshot snapshot = observe(null, false);
         DeliveryGuard.Observation editor = snapshot.observation;
+        boolean hasSelection = editor.selectionStart >= 0 && editor.selectionEnd >= 0;
         if (editor.focusedVerdict != FieldGuard.Verdict.ELIGIBLE || editor.focusedKey == null
-                || editor.selectionStart < 0 || editor.selectionEnd < 0) return null;
-        DeliveryGuard.SelectionPolicy policy = editor.selectionStart != editor.selectionEnd
+                || (!hasSelection && !canCommitViaInput(editor.currentInput))) return null;
+        DeliveryGuard.SelectionPolicy policy = hasSelection && editor.selectionStart != editor.selectionEnd
                 ? DeliveryGuard.SelectionPolicy.REPLACE_VERIFIED_SELECTION
                 : DeliveryGuard.SelectionPolicy.INSERT_AT_CURSOR;
         return new DictationTarget(snapshot.node, editor.focusedKey, editor.currentInput, policy,
@@ -407,11 +462,13 @@ public final class DictationService extends AccessibilityService {
         if (decision != DeliveryGuard.Decision.ALLOW) return outcomeFor(decision);
 
         AccessibilityNodeInfo editor = snapshot.node;
-        CharSequence existing = editor.getText();
+        CharSequence existing = editor.isShowingHintText() ? "" : editor.getText();
         int start = snapshot.observation.selectionStart;
         int end = snapshot.observation.selectionEnd;
-        if (existing == null || editor.isShowingHintText()
-                || !TextSplice.validRange(existing, start, end)) return DictationOutcome.REFUSED_AMBIGUOUS;
+        if (existing == null && start == 0 && end == 0) existing = "";
+        if (existing == null || !TextSplice.validRange(existing, start, end)) {
+            return DictationOutcome.REFUSED_AMBIGUOUS;
+        }
         TextSplice.Result result = TextSplice.splice(existing.toString(), start, end, text);
         Bundle arguments = new Bundle();
         arguments.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
@@ -436,45 +493,123 @@ public final class DictationService extends AccessibilityService {
     }
 
     /**
+     * Finds the focused editable node even when another interactive window (such as the IME
+     * or an in-app overlay panel like WeChat's chat footer) temporarily holds active window focus.
+     */
+    private AccessibilityNodeInfo findFocusedEditorNode(InputSessionKey input) {
+        AccessibilityNodeInfo direct = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        String wantedPkg = input == null ? null : input.packageName;
+        if (direct != null && direct.isEditable() && direct.isFocused()
+                && (wantedPkg == null || wantedPkg.equals(packageOf(direct)))) {
+            return direct;
+        }
+        List<AccessibilityWindowInfo> windows = getWindows();
+        if (windows != null) {
+            AccessibilityNodeInfo fallback = null;
+            for (AccessibilityWindowInfo window : windows) {
+                if (window == null || window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    continue;
+                }
+                AccessibilityNodeInfo root = window.getRoot();
+                if (root == null) continue;
+                String rootPkg = packageOf(root);
+                boolean matchesInputPkg = wantedPkg != null && wantedPkg.equals(rootPkg);
+                AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+                if (focused != null && focused.isEditable() && focused.isFocused()) {
+                    if (matchesInputPkg) return focused;
+                    if (fallback == null) fallback = focused;
+                } else if (matchesInputPkg) {
+                    AccessibilityNodeInfo nested = findFocusedEditableInTree(root, 256);
+                    if (nested != null) return nested;
+                }
+            }
+            if (fallback != null) return fallback;
+        }
+        return direct;
+    }
+
+    private static AccessibilityNodeInfo findFocusedEditableInTree(
+            AccessibilityNodeInfo root, int maxNodes) {
+        // Traverse last-child-first so bottom-docked chat composers (e.g. WeChat ChatFooter)
+        // are inspected before large message lists.
+        java.util.ArrayDeque<AccessibilityNodeInfo> stack = new java.util.ArrayDeque<>();
+        stack.push(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited < maxNodes) {
+            AccessibilityNodeInfo current = stack.pop();
+            if (current == null) continue;
+            visited++;
+            if (current.isEditable() && current.isFocused() && current.isEnabled()) {
+                return current;
+            }
+            int children = current.getChildCount();
+            int start = Math.max(0, children - maxNodes);
+            for (int i = start; i < children; i++) {
+                AccessibilityNodeInfo child = current.getChild(i);
+                if (child != null) stack.push(child);
+            }
+        }
+        return null;
+    }
+
+    private static String packageOf(AccessibilityNodeInfo node) {
+        if (node == null || node.getPackageName() == null) return null;
+        return node.getPackageName().toString();
+    }
+
+    private boolean isApplicationWindowNode(AccessibilityNodeInfo node) {
+        if (node == null) return false;
+        AccessibilityWindowInfo win = node.getWindow();
+        return win == null || win.getType() == AccessibilityWindowInfo.TYPE_APPLICATION;
+    }
+
+    /**
      * Reacquires the real focused editor and current input session immediately before a write.
      * The captured node is never trusted as the current target on its own.
      */
     private EditorSnapshot observe(DictationTarget target, boolean readText) {
-        AccessibilityNodeInfo node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-        String owner = node == null || node.getPackageName() == null
-                ? null : node.getPackageName().toString();
-        FieldGuard.Verdict nodeVerdict = node == null ? FieldGuard.Verdict.NOT_EDITABLE
-                : FieldGuard.classify(node.isEditable(), node.isPassword(), node.getInputType(), owner);
         InputSessionKey input = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ? AccessibilityInput.snapshot(this) : null;
+        AccessibilityNodeInfo node = findFocusedEditorNode(input);
+        String owner = packageOf(node);
+        FieldGuard.Verdict nodeVerdict = node == null ? FieldGuard.Verdict.NOT_EDITABLE
+                : FieldGuard.classify(node.isEditable(), node.isPassword(), node.getInputType(), owner);
         FieldGuard.Verdict inputVerdict = input == null ? FieldGuard.Verdict.NOT_EDITABLE
                 : FieldGuard.classifyInput(input.inputType, input.packageName);
         FieldGuard.Verdict verdict = nodeVerdict;
         if (FieldGuard.isProtected(inputVerdict)) verdict = inputVerdict;
         boolean sameOwner = input == null || owner == null || owner.equals(input.packageName);
-        if ((!sameOwner || node != null && (!node.isFocused() || !node.isVisibleToUser()
+        boolean connectedToInput = canCommitViaInput(input);
+        // Some custom editors (such as WeChat's chat footer) transiently report isVisibleToUser=false
+        // while overlapped by IME/panel chrome even though Android's InputConnection is live on them.
+        boolean visibleEnough = node != null && (node.isVisibleToUser()
+                || (connectedToInput && sameOwner && node.isEditable()));
+        if ((!sameOwner || node != null && (!node.isFocused() || !visibleEnough
                 || !node.isEnabled())) && !FieldGuard.isProtected(verdict)) {
             verdict = FieldGuard.Verdict.NOT_EDITABLE;
         }
 
-        // Web views and launcher search can expose an input session before an editable node.
-        // The platform generation identifies that editor. Only offsets are tracked.
+        // Web views, launcher search, and custom chat composers can expose a live input session
+        // even when no editable AccessibilityNodeInfo is available.
         boolean sameInputWhileNodeRefreshes = target != null && target.node != null
                 && target.inputKey != null && target.inputKey.matches(input)
                 && nodeVerdict == FieldGuard.Verdict.NOT_EDITABLE
                 && (node == null || node.getWindowId() == target.key.windowId);
         boolean preferInput = target != null
                 ? target.node == null || sameInputWhileNodeRefreshes
-                : nodeVerdict != FieldGuard.Verdict.ELIGIBLE;
-        // A stale EditorInfo can outlive the field. For node-less web editors, require
-        // a live Android input connection, a valid selection and no conflicting focus.
+                : verdict != FieldGuard.Verdict.ELIGIBLE;
+        // Ignore a non-editable focus node belonging to a non-application window (e.g. IME).
+        boolean nodeAbsentOrNonApp = node == null || !isApplicationWindowNode(node);
+        boolean virtualNodeActive = node != null && node.isFocused() && node.isEnabled()
+                && (node.isVisibleToUser() || connectedToInput);
+        boolean continuingInputOnly = target != null && target.node == null
+                && target.inputKey != null && target.inputKey.matches(input) && sameOwner;
         boolean inputOnly = preferInput && inputVerdict == FieldGuard.Verdict.ELIGIBLE
-                && input.hasSelection() && !FieldGuard.isProtected(verdict)
-                && BubbleTrigger.virtualEditor(node == null, sameOwner && owner != null,
-                    node != null && node.isFocused() && node.isEnabled() && node.isVisibleToUser(),
-                    nodeVerdict, inputVerdict)
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && AccessibilityInput.connected(this);
+                && !FieldGuard.isProtected(verdict) && !FieldGuard.isProtected(nodeVerdict)
+                && (continuingInputOnly || BubbleTrigger.virtualEditor(
+                        nodeAbsentOrNonApp, sameOwner && owner != null,
+                        virtualNodeActive, nodeVerdict, inputVerdict))
+                && connectedToInput;
         TargetKey key = null;
         int start = -1;
         int end = -1;
@@ -496,11 +631,18 @@ public final class DictationService extends AccessibilityService {
                 start = input.selectionStart;
                 end = input.selectionEnd;
             }
+            if ((start < 0 || end < 0) && (node.isShowingHintText()
+                    || node.getText() == null || node.getText().length() == 0)) {
+                start = 0;
+                end = 0;
+            }
         }
         boolean inputRequired = input != null || (target != null && target.inputKey != null);
+        boolean textReadable = readText && node != null && verdict == FieldGuard.Verdict.ELIGIBLE
+                && key != null && sameNode
+                && (node.isShowingHintText() || node.getText() != null);
         return new EditorSnapshot(node, new DeliveryGuard.Observation(key, verdict, sameNode, input,
-                inputRequired, readText && node != null && verdict == FieldGuard.Verdict.ELIGIBLE
-                && key != null && sameNode && node.getText() != null, start, end));
+                inputRequired, textReadable, start, end));
     }
 
     private TargetKey keyFor(AccessibilityNodeInfo node, String owner) {

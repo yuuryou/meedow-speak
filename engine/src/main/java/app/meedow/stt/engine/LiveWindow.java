@@ -5,9 +5,10 @@ import java.util.Arrays;
 /** Bounded recent audio for speculative text only. The VAD owns final segmentation. */
 final class LiveWindow {
     private static final int RATE = 16000;
+    private static final int INITIAL_INTERVAL = RATE * 3 / 4;
     private final float[] ring = new float[6 * RATE];
     private int head, length, sincePreview;
-    private int interval = RATE;
+    private int interval = INITIAL_INTERVAL;
 
     void add(float[] frame) {
         for (float sample : frame) {
@@ -35,12 +36,12 @@ final class LiveWindow {
 
     void decoded(long millis) {
         int floor = millis < 250L ? RATE / 2 : RATE;
-        interval = (int) Math.max(floor, Math.min(5L * RATE, millis * 48L));
+        interval = (int) Math.max(floor, Math.min(3L * RATE, millis * 24L));
     }
 
     void reset() {
         head = length = sincePreview = 0;
-        interval = RATE;
+        interval = INITIAL_INTERVAL;
         Arrays.fill(ring, 0f);
     }
 }

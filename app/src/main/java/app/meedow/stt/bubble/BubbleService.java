@@ -859,7 +859,15 @@ public final class BubbleService extends Service
     @Override
     public void onPartial(String raw, String clean) {
         if (root == null || target == null || cancelling || invalidated) return;
-        String draft = continuousActive ? ContinuousSession.formatForCommit(lastCommittedText, raw) : raw;
+        String liveText = (clean != null && !clean.trim().isEmpty())
+                ? clean : (raw == null ? "" : raw);
+        if (liveText.trim().isEmpty()) return;
+        if (panel != null && panelContainer != null) {
+            panel.setText(liveText);
+            panelContainer.setVisibility(View.VISIBLE);
+        }
+        String draft = continuousActive
+                ? ContinuousSession.formatForCommit(lastCommittedText, liveText) : liveText;
         DictationService.preview(target, draft);
     }
 

@@ -131,6 +131,13 @@ public final class DeliveryGuard {
 
     private Decision checkSelection(Observation observation, boolean rewritingField) {
         if (observation.selectionStart < 0 || observation.selectionEnd < 0) {
+            if (!rewritingField
+                    && selectionPolicy == SelectionPolicy.INSERT_AT_CURSOR
+                    && capturedStart < 0 && capturedEnd < 0
+                    && observation.currentInput != null
+                    && observation.currentInput.isAvailable()) {
+                return Decision.ALLOW;
+            }
             return Decision.REFUSED_AMBIGUOUS;
         }
         int start = Math.min(observation.selectionStart, observation.selectionEnd);

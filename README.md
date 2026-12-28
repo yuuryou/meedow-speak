@@ -21,7 +21,7 @@
 
 ## Getting started
 
-Signed arm64 releases are published on the [Releases page](https://github.com/yuuryou/meedow-speak/releases). The current source is **0.2.9**. Install only a signed release from a source you trust.
+Signed arm64 releases are published on the [Releases page](https://github.com/yuuryou/meedow-speak/releases). The current source is **0.2.10**. Install only a signed release from a source you trust.
 
 The app targets Android 9 or newer. Release builds are designed for **arm64** devices. During setup, grant microphone access and enable the overlay and accessibility service if you want to dictate into other apps. The app uses accessibility access to identify the active field and check the text it inserts. Password and other protected fields are excluded.
 
@@ -71,6 +71,14 @@ These commands require a configured Android SDK and Java environment. See [scrip
 ## License
 
 The project is available under the [MIT License](LICENSE). Models and third-party dependencies have their own licenses and notices. See [References](REFERENCES.md) and the app's Licenses screen.
+
+## Meedow Speak 0.2.10
+
+One arm64 APK, version code 24. Source is ready and awaiting release signing.
+
+- Fix floating microphone bubble not appearing in WeChat (`com.tencent.mm`) and other custom composers by scanning application windows bottom-up for focused editors, accepting live `AccessibilityInputConnection` sessions with unreported (`-1, -1`) cursor offsets or transient `isVisibleToUser=false` states, and keeping active `inputOnly` sessions continuous while dictating.
+- Fix real-time live text not appearing in empty or active text input boxes by removing the empty-`EditText` `ACTION_SET_SELECTION` blocker, replacing async selection-refresh races with ordered surrogate-safe `deleteSurroundingText` + `commitText` tail patches on `AccessibilityInputConnection`, bridging brief accessibility cache lag, and showing formatted live text in both the input box and the floating bubble panel.
+- Improve real-time preview responsiveness with faster initial/adaptive `LiveWindow` cadence and 2-frame `AudioPump` jitter tolerance.
 
 ## Meedow Speak 0.2.9
 

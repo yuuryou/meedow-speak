@@ -83,6 +83,16 @@ final class AccessibilityInput {
      */
     static CommitStatus commit(AccessibilityService service, InputSessionKey expected,
                                CharSequence text) {
+        return replaceBeforeCursor(service, expected, 0, text);
+    }
+
+    /**
+     * Atomically replaces {@code deleteBefore} UTF-16 chars immediately before the cursor with
+     * {@code text} on the verified input connection. Both calls execute in FIFO order on the
+     * editor's InputConnection thread, avoiding async AccessibilityNodeInfo selection races.
+     */
+    static CommitStatus replaceBeforeCursor(AccessibilityService service, InputSessionKey expected,
+                                            int deleteBefore, CharSequence text) {
         InputMethod method = service.getInputMethod();
         if (method == null || !method.getCurrentInputStarted()) return CommitStatus.REFUSED;
         if (expected == null || !expected.matches(snapshot(method))) return CommitStatus.REFUSED;
@@ -91,7 +101,12 @@ final class AccessibilityInput {
         // New cursor position 1 means "after the inserted text", which is what a dictation
         // that ends a message should leave behind.
         try {
-            connection.commitText(text, 1, null);
+            if (deleteBefore > 0) {
+                connection.deleteSurroundingText(deleteBefore, 0);
+            }
+            if (text != null && text.length() > 0) {
+                connection.commitText(text, 1, null);
+            }
             return CommitStatus.DISPATCHED;
         } catch (RuntimeException e) {
             // The call may have reached the editor before throwing. Never retry here.

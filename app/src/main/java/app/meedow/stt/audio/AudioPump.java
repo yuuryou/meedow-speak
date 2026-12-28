@@ -25,7 +25,7 @@ final class AudioPump {
         this.feed = feed;
     }
 
-    boolean caughtUp() { return frames.isEmpty(); }
+    boolean caughtUp() { return frames.size() <= 2; }
 
     boolean offer(short[] frame) {
         if (closed) return false;

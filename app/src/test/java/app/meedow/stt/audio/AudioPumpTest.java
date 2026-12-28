@@ -49,4 +49,15 @@ public class AudioPumpTest {
         worker.remove().run();
         assertEquals(Arrays.asList(3), seen);
     }
+
+    @Test public void caughtUpAllowsTwoFrameJitterForLivePreviews() {
+        AudioPump local = new AudioPump(worker::add, frame -> seen.add((int) frame[0]));
+        assertTrue(local.caughtUp());
+        local.offer(new short[]{1});
+        assertTrue(local.caughtUp());
+        local.offer(new short[]{2});
+        assertTrue(local.caughtUp());
+        local.offer(new short[]{3});
+        assertFalse(local.caughtUp());
+    }
 }
