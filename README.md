@@ -74,12 +74,14 @@ The project is available under the [MIT License](LICENSE). Models and third-part
 
 ## Meedow Speak 0.2.9
 
-One arm64 APK, version code 23. Source is ready and awaiting release signing.
+One signed arm64 APK, version code 23.
 
 - Fix instant launch crash on Android 11–16 caused by calling `Window.getInsetsController()` in `BaseActivity.onCreate()` before `setContentView()` initializes `DecorView`.
 - Harden startup locale/theme overrides (`LocaleOverride`, `ThemeOverride`) and settings null/type safety.
 - Guard null, index-bounds, lifecycle, SQLite, SAF stream, and missing-intent edge cases across dictation (`DictationService`, `VoiceKeyboard`, `DeliveryGuard`, `InlineDraft`, `TextSplice`), overlay (`BubbleService`), audio/transcription (`RecordingController`, `RecordingService`, `Meeting`), system integrations (`QuickDictationTileService`, `MeedowRecognitionService`), engine (`SpeechEngine`, `LocalCleanup`, `TranscriptPolisher`, `DictationRules`), and all Activities.
 - Apply user microphone preference and media ducking during voiceprint enrollment.
+
+[APK checksum](builds/v0.2.9.sha256)
 
 ## Meedow Speak 0.2.8
 
